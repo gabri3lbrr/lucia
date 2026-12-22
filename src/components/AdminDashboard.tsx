@@ -1229,70 +1229,7 @@ export function AdminDashboard() {
         </aside>
 
         {/* COLUMNA DERECHA PRINCIPAL */}
-        <main className="lg:col-span-9 space-y-6">
-          {/* TARJETA SUPERIOR: RESUMEN Y ESTADÍSTICAS DE HOY (en el lugar del reservador rápido de /mi-cuenta) */}
-          <section className="rounded-2xl bg-white border border-gray-200/80 p-5 sm:p-6 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
-                  RESUMEN DEL DÍA · {formatFriendlyDate(todayISO).toUpperCase()}
-                </p>
-                <h1 className="mt-0.5 font-serif text-xl sm:text-2xl font-bold text-ink">
-                  Estado de tu estudio hoy
-                </h1>
-              </div>
-              <button
-                type="button"
-                onClick={() => selectTab("estadisticas")}
-                className="text-xs font-semibold text-lumica-600 hover:underline self-start sm:self-auto print:hidden"
-              >
-                Ver Excel y reportes →
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/70 p-3.5 sm:p-4">
-                <div className="flex items-center justify-between text-[11px] text-emerald-800 font-medium">
-                  <span>Ingresos completos</span>
-                  <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-                </div>
-                <p className="mt-1.5 font-serif text-xl sm:text-2xl font-bold text-emerald-700">
-                  {formatCLP(kpis.ingresosCompletados)}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-lumica-50 border border-lumica-200/80 p-3.5 sm:p-4">
-                <div className="flex items-center justify-between text-[11px] text-lumica-700 font-medium">
-                  <span>Proyectados</span>
-                  <Sparkles className="w-3.5 h-3.5 text-lumica-500" />
-                </div>
-                <p className="mt-1.5 font-serif text-xl sm:text-2xl font-bold text-lumica-600">
-                  {formatCLP(kpis.ingresosProyectados)}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-gray-50 border border-gray-200/80 p-3.5 sm:p-4">
-                <div className="flex items-center justify-between text-[11px] text-ink-muted font-medium">
-                  <span>Citas de hoy</span>
-                  <CalendarDays className="w-3.5 h-3.5 text-indigo-500" />
-                </div>
-                <p className="mt-1.5 font-serif text-xl sm:text-2xl font-bold text-ink">
-                  {kpis.citasHoy}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-gray-50 border border-gray-200/80 p-3.5 sm:p-4">
-                <div className="flex items-center justify-between text-[11px] text-ink-muted font-medium">
-                  <span>No-show / Cancel.</span>
-                  <Users className="w-3.5 h-3.5 text-amber-500" />
-                </div>
-                <p className="mt-1.5 font-serif text-xl sm:text-2xl font-bold text-ink">
-                  {kpis.tasaInasistencia}%
-                </p>
-              </div>
-            </div>
-          </section>
-
+        <main className="lg:col-span-9 space-y-5">
           {/* BANNER DE AVISOS POR WHATSAPP TRAS BLOQUEAR UN DÍA CON CITAS */}
           {batchCanceledList.length > 0 && (
             <div className="rounded-2xl bg-amber-50 border border-amber-300 p-5 space-y-3">
@@ -1410,8 +1347,43 @@ export function AdminDashboard() {
                 )
               : store.bloqueos.filter((b) => !b.profesional_id);
 
+            const agendaCitasHoyCount = filteredAgendaCitas.filter(
+              (c) => c.fecha_local === todayISO && c.estado !== "cancelada"
+            ).length;
+            const agendaProximasCount = filteredAgendaCitas.filter(
+              (c) =>
+                c.fecha_local >= todayISO &&
+                (c.estado === "confirmada" || c.estado === "pendiente")
+            ).length;
+
             return (
               <div className="space-y-4">
+                {/* Resumen compacto superior solo de Agenda: Citas de hoy + Próximas citas */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-white border border-gray-200/80 px-4 py-3.5 shadow-xs flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-semibold text-ink-muted">Citas de hoy</p>
+                      <p className="mt-0.5 font-sans text-2xl font-bold text-ink leading-tight">
+                        {agendaCitasHoyCount}
+                      </p>
+                    </div>
+                    <span className="w-9 h-9 rounded-xl bg-lumica-50 text-lumica-600 flex items-center justify-center shrink-0">
+                      <CalendarDays className="w-4 h-4" />
+                    </span>
+                  </div>
+                  <div className="rounded-2xl bg-white border border-lumica-200/80 px-4 py-3.5 shadow-xs flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-semibold text-lumica-700">Próximas citas</p>
+                      <p className="mt-0.5 font-sans text-2xl font-bold text-lumica-600 leading-tight">
+                        {agendaProximasCount}
+                      </p>
+                    </div>
+                    <span className="w-9 h-9 rounded-xl bg-lumica-500 text-white flex items-center justify-center shrink-0 shadow-pink">
+                      <Clock className="w-4 h-4" />
+                    </span>
+                  </div>
+                </div>
+
                 {/* Selector de profesional (si hay ayudantes, puedes ver sus atenciones de hoy/mañana en solo lectura) */}
                 {store.profesionales.length > 1 && (
                   <div className="rounded-2xl bg-white border border-gray-200/80 p-3.5 shadow-xs space-y-2.5">
@@ -3045,15 +3017,15 @@ export function AdminDashboard() {
             <AdminStatsPanel citas={store?.citas ?? []} servicios={allServicios} />
           )}
 
-          {/* ================= 8. HORARIOS & BLOQUEOS (DÍA COMPLETO / RANGO — FORMATO CHILE) ================= */}
+          {/* ================= 8. HORARIOS & BLOQUEOS (EN MÓVIL: BLOQUEO PRIMERO, LUEGO ATENCIÓN SEMANAL) ================= */}
           {activeTab === "horarios" && store && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-              <section className="rounded-2xl bg-white border border-gray-200/80 p-5 shadow-xs">
+              <section className="order-2 md:order-1 rounded-2xl bg-white border border-gray-200/80 p-5 shadow-xs">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
                   HORA CHILE (AMERICA/SANTIAGO)
                 </p>
                 <h2 className="mt-1 font-serif text-lg font-bold text-ink">
-                  Horarios de atención semanal
+                  Atención semanal
                 </h2>
                 <p className="text-xs text-ink-muted mt-0.5">
                   Activa o cierra días habituales de atención.
@@ -3081,13 +3053,13 @@ export function AdminDashboard() {
                 </div>
               </section>
 
-              <section className="rounded-2xl bg-white border border-lumica-200/90 p-5 shadow-xs space-y-4">
+              <section className="order-1 md:order-2 rounded-2xl bg-white border border-lumica-200/90 p-5 shadow-xs space-y-4">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
                     BLOQUEOS · DD/MM/AAAA
                   </p>
                   <h2 className="mt-1 font-serif text-lg font-bold text-ink">
-                    Bloquear días o rangos horarios
+                    Bloqueo de horario
                   </h2>
                 </div>
 

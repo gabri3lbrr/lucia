@@ -1,9 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FileSpreadsheet, Printer, Calendar } from "lucide-react";
+import {
+  Calendar,
+  Download,
+  FileSpreadsheet,
+  Printer,
+  Sparkles,
+  TrendingUp,
+  XCircle,
+} from "lucide-react";
 import { Cita, SERVICIOS_LUMICA, Servicio, formatCLP } from "@/lib/data";
-import { addDays, formatLocalDateISO, parseLocalDate } from "@/lib/booking-engine";
+import {
+  addDays,
+  formatChileanDate,
+  formatLocalDateISO,
+  parseLocalDate,
+} from "@/lib/booking-engine";
 
 interface AdminStatsPanelProps {
   citas: Cita[];
@@ -106,6 +119,15 @@ export default function AdminStatsPanel({ citas, servicios }: AdminStatsPanelPro
 
     const ingresosReales = completadas.reduce((acc, c) => acc + c.precio_cobrado, 0);
     const ingresosProyectados = proyectadas.reduce((acc, c) => acc + c.precio_cobrado, 0);
+    const canceledList = [...canceladas, ...noShow].sort((a, b) =>
+      `${b.fecha_local} ${b.hora_inicio_local}`.localeCompare(
+        `${a.fecha_local} ${a.hora_inicio_local}`
+      )
+    );
+    const montoCancelado = canceledList.reduce((acc, c) => acc + c.precio_cobrado, 0);
+    const tasaCancelados = Math.round(
+      (canceledList.length / Math.max(1, filteredCitas.length)) * 100
+    );
 
     // Ranking de servicios
     const serviceMap = new Map<
@@ -230,6 +252,13 @@ export default function AdminStatsPanel({ citas, servicios }: AdminStatsPanelPro
     return {
       ingresosReales,
       ingresosProyectados,
+      completadasCount: completadas.length,
+      proyectadasCount: proyectadas.length,
+      canceladasCount: canceladas.length,
+      noShowCount: noShow.length,
+      canceledList,
+      montoCancelado,
+      tasaCancelados,
       ranking,
       rankingAll,
       maxRevenue,
@@ -423,28 +452,77 @@ export default function AdminStatsPanel({ citas, servicios }: AdminStatsPanelPro
         </div>
       </div>
 
+      {/* Resumen KPI principal de Estadísticas (Pagados ↑ al completar / Proyectados ↓ / Cancelados) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-4 sm:p-5">
+          <div className="flex items-center justify-between text-xs font-bold text-emerald-800">
+            <span>Ingresos pagados</span>
+            <TrendingUp className="w-4 h-4 text-emerald-600" />
+          </div>
+          <p className="mt-1.5 font-serif text-2xl sm:text-3xl font-bold text-emerald-700">
+            {formatCLP(stats.ingresosReales)}
+          </p>
+          <p className="mt-1 text-[11px] text-emerald-800/80">
+            {stats.completadasCount}{" "}
+            {stats.completadasCount === 1 ? "cita completada" : "citas completadas"} · sube al
+            completar citas
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-lumica-50 border border-lumica-200/90 p-4 sm:p-5">
+          <div className="flex items-center justify-between text-xs font-bold text-lumica-700">
+            <span>Ingresos proyectados</span>
+            <Sparkles className="w-4 h-4 text-lumica-500" />
+          </div>
+          <p className="mt-1.5 font-serif text-2xl sm:text-3xl font-bold text-lumica-600">
+            {formatCLP(stats.ingresosProyectados)}
+          </p>
+          <p className="mt-1 text-[11px] text-lumica-700/80">
+            {stats.proyectadasCount} en agenda · baja automáticamente al completar o cancelar
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-rose-50/80 border border-rose-200 p-4 sm:p-5">
+          <div className="flex items-center justify-between text-xs font-bold text-rose-800">
+            <span>Cancelados / No asistió</span>
+            <XCircle className="w-4 h-4 text-rose-600" />
+          </div>
+          <p className="mt-1.5 font-serif text-2xl sm:text-3xl font-bold text-rose-700">
+            {stats.canceledList.length}{" "}
+            <span className="text-base font-sans font-bold text-rose-500">
+              ({stats.tasaCancelados}%)
+            </span>
+          </p>
+          <p className="mt-1 text-[11px] text-rose-800/80">
+            {stats.canceladasCount} canceladas · {stats.noShowCount} no asistió ·{" "}
+            {formatCLP(stats.montoCancelado)}
+          </p>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Ingresos Completados vs Proyectados */}
+        {/* Ingresos Pagados vs Proyectados */}
         <div className="lg:col-span-6 rounded-2xl bg-white border border-gray-200/80 p-6 shadow-xs">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
             FACTURACIÓN · {periodLabel.toUpperCase()}
           </p>
           <h3 className="mt-1 font-serif text-xl font-bold text-ink">
-            Ingresos reales vs. proyectados
+            Ingresos pagados vs. proyectados
           </h3>
           <p className="text-xs text-ink-muted mt-1">
-            {filteredCitas.length} citas registradas en {periodLabel}.
+            Al marcar una cita como <strong>Completada</strong> en tu Agenda, su monto sube en
+            Ingresos pagados y baja de Proyectados.
           </p>
 
           <div className="mt-6 grid grid-cols-2 gap-4">
             <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/70 p-4">
-              <p className="text-xs font-medium text-emerald-800">Completadas (Real)</p>
+              <p className="text-xs font-medium text-emerald-800">Ingresos pagados</p>
               <p className="mt-1 font-serif text-2xl font-bold text-emerald-700">
                 {formatCLP(stats.ingresosReales)}
               </p>
             </div>
             <div className="rounded-2xl bg-lumica-50 border border-lumica-200/80 p-4">
-              <p className="text-xs font-medium text-lumica-700">Proyectado en agenda</p>
+              <p className="text-xs font-medium text-lumica-700">Ingresos proyectados</p>
               <p className="mt-1 font-serif text-2xl font-bold text-lumica-600">
                 {formatCLP(stats.ingresosProyectados)}
               </p>
@@ -453,7 +531,7 @@ export default function AdminStatsPanel({ citas, servicios }: AdminStatsPanelPro
 
           <div className="mt-5">
             <div className="flex justify-between text-xs font-semibold mb-1.5">
-              <span className="text-emerald-700">Real {realPct}%</span>
+              <span className="text-emerald-700">Pagados {realPct}%</span>
               <span className="text-lumica-600">Proyectado {projPct}%</span>
             </div>
             <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-gray-100">
@@ -532,6 +610,73 @@ export default function AdminStatsPanel({ citas, servicios }: AdminStatsPanelPro
             )}
           </div>
         </div>
+      </div>
+
+      {/* Sección dedicada de Cancelados y No asistió */}
+      <div className="rounded-2xl bg-white border border-rose-200/80 p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-500">
+              REGISTRO DE CANCELADOS · {periodLabel.toUpperCase()}
+            </p>
+            <h3 className="mt-1 font-serif text-xl font-bold text-ink">
+              Citas canceladas y no asistió ({stats.canceledList.length})
+            </h3>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold px-3 py-1">
+              Tasa: {stats.tasaCancelados}%
+            </span>
+            <span className="rounded-full bg-gray-100 text-ink font-bold px-3 py-1">
+              No concretado: {formatCLP(stats.montoCancelado)}
+            </span>
+          </div>
+        </div>
+
+        {stats.canceledList.length === 0 ? (
+          <p className="rounded-xl bg-emerald-50/70 border border-emerald-200/80 px-4 py-3 text-xs font-semibold text-emerald-800">
+            ¡Excelente! No hay citas canceladas ni inasistencias registradas en {periodLabel}.
+          </p>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {stats.canceledList.map((c) => {
+              const srv = catalog.find((s) => s.id === c.servicio_id);
+              return (
+                <div
+                  key={c.id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-ink">{c.cliente_nombre}</span>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          c.estado === "no_show"
+                            ? "bg-rose-100 text-rose-700"
+                            : "bg-gray-100 text-gray-700"
+                        }`}
+                      >
+                        {c.estado === "no_show" ? "No asistió" : "Cancelada"}
+                      </span>
+                    </div>
+                    <p className="text-ink-muted mt-0.5">
+                      {formatChileanDate(c.fecha_local)} · {c.hora_inicio_local} hrs ·{" "}
+                      {srv?.nombre ?? "Servicio"}
+                    </p>
+                    {c.motivo_cancelacion && (
+                      <p className="text-[11px] text-rose-600 mt-0.5">
+                        Motivo: {c.motivo_cancelacion}
+                      </p>
+                    )}
+                  </div>
+                  <span className="font-bold text-rose-600 shrink-0">
+                    {formatCLP(c.precio_cobrado)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Tabla Resumen Mensual (listo para imprimir o bajar a Excel) */}
