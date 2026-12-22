@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-playfair: "Playfair Display", Georgia, serif;
+  --font-jakarta: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FAFAFC;
+    color: #1E2433;
+  }
+
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.bg-lumica-hero {
+  background: radial-gradient(
+      900px 520px at 85% 15%,
+      rgba(252, 231, 243, 0.72),
+      rgba(255, 245, 249, 0.25) 55%,
+      transparent 100%
+    ),
+    linear-gradient(180deg, #FFFFFF 0%, #FFF9FB 48%, #FAFAFC 100%);
+}
+
+.bg-giftcard-gradient {
+  background: linear-gradient(135deg, #F55EA3 0%, #EC4899 48%, #D63384 100%);
+}
+
+.bg-booking-bar {
+  background: linear-gradient(90deg, #F45B9E 0%, #EC4899 50%, #D93D82 100%);
+}
+
+@keyframes gift-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes gift-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) translateY(8px);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) translateY(-6px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.6) translateY(-18px);
+  }
+}
+
+@keyframes bow-pop-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.25) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes gift-celebrate-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(18px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.02) translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-gift-float {
+  animation: gift-float 3.4s ease-in-out infinite;
+}
+
+.animate-gift-sparkle {
+  animation: gift-sparkle 1.2s ease-out forwards;
+}
+
+.animate-bow-pop {
+  animation: bow-pop-in 0.55s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+}
+
+.animate-gift-celebrate {
+  animation: gift-celebrate-in 0.6s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
+}
