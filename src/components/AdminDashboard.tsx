@@ -1006,15 +1006,14 @@ export function AdminDashboard() {
       {/* Top Admin Header (idéntico al estilo limpio de /mi-cuenta) */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100 print:hidden">
         <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2.5 whitespace-nowrap">
-            <LumicaCrest size="sm" />
-            <div>
-              <p className="font-bold text-sm text-ink leading-tight">
-                {NEGOCIO_LUMICA.nombreConEmoji}
-              </p>
-              <p className="text-[11px] text-lumica-500 font-semibold">Panel Administrador</p>
-            </div>
-          </Link>
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+            <Link href="/" className="flex items-center shrink-0" aria-label="Volver a Lumica Beauty">
+              <LumicaCrest size="sm" />
+            </Link>
+            <span className="border-l border-gray-200 pl-2.5 text-[11px] sm:text-xs text-lumica-600 font-semibold whitespace-nowrap">
+              Panel Admin
+            </span>
+          </div>
 
           <div className="flex items-center gap-2 whitespace-nowrap">
             <Link

@@ -403,44 +403,39 @@ export function ClientPortal() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FB] pb-16 overflow-x-clip">
-      {/* Header limpio */}
+      {/* Header limpio sin título duplicado ni solapamiento en móvil */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link href="/" className="flex items-center gap-2 whitespace-nowrap">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0 shrink-0">
+            <Link href="/" className="flex items-center shrink-0" aria-label="Volver a Lumica Beauty">
               <LumicaCrest size="sm" />
-              <div className="min-w-0">
-                <p className="font-bold text-sm text-ink leading-tight truncate">
-                  {NEGOCIO_LUMICA.nombreConEmoji}
-                </p>
-                <p className="text-[11px] text-lumica-500 font-semibold truncate">
-                  Hola, {profile?.nombre.split(" ")[0] ?? "Camila"} ✨
-                </p>
-              </div>
             </Link>
+            <span className="hidden sm:inline-flex items-center border-l border-gray-200 pl-3 text-xs text-lumica-600 font-semibold whitespace-nowrap">
+              Hola, {profile?.nombre.split(" ")[0] ?? "Camila"} ✨
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">
             <button
               type="button"
               onClick={() => {
                 setBeneficiosSubTab("puntos");
                 selectTab("beneficios");
               }}
-              className="inline-flex items-center gap-1 rounded-full bg-lumica-50 border border-lumica-200 px-3 py-1.5 text-xs font-bold text-lumica-600"
+              className="inline-flex items-center gap-1 rounded-full bg-lumica-50 border border-lumica-200 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-lumica-600"
             >
-              <Award className="w-3.5 h-3.5" /> {profile?.puntos ?? 350} pts
+              <Award className="w-3.5 h-3.5 shrink-0" /> {profile?.puntos ?? 350} pts
             </button>
             <Link
               href="/reservar?from=mi-cuenta"
-              className="rounded-xl bg-lumica-500 hover:bg-lumica-600 text-white text-xs font-bold px-3.5 py-2 shadow-pink"
+              className="rounded-xl bg-lumica-500 hover:bg-lumica-600 text-white text-[11px] sm:text-xs font-bold px-3 sm:px-3.5 py-2 shadow-pink"
             >
               Reservar
             </Link>
             <button
               type="button"
               onClick={handleClientLogout}
-              className="inline-flex items-center gap-1 rounded-xl border border-gray-200 hover:bg-rose-50 hover:text-rose-600 text-ink-muted text-xs font-semibold px-2.5 py-2"
+              className="inline-flex items-center gap-1 rounded-xl border border-gray-200 hover:bg-rose-50 hover:text-rose-600 text-ink-muted text-xs font-semibold px-2 sm:px-2.5 py-2"
               title="Cerrar sesión"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -450,8 +445,16 @@ export function ClientPortal() {
         </div>
       </header>
 
-      {/* BARRA MÓVIL FIJA Y OBVIA (sin ocultar opciones clave + menú desplegable 1 toque) */}
-      <div className="lg:hidden sticky top-16 z-20 bg-[#F8F9FB]/95 backdrop-blur-md border-b border-lumica-100 px-3 py-2.5 space-y-2">
+      {/* BARRA MÓVIL FIJA Y OBVIA (saludo limpio arriba + 4 accesos sin solapamientos) */}
+      <div className="lg:hidden sticky top-16 z-20 bg-[#F8F9FB]/95 backdrop-blur-md border-b border-lumica-100 px-3 py-2 space-y-2">
+        <div className="flex items-center justify-between px-0.5">
+          <p className="text-xs font-bold text-lumica-600">
+            Hola, {profile?.nombre.split(" ")[0] ?? "Camila"} ✨
+          </p>
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+            {profile?.nivel ?? "Brillo Rosa"}
+          </span>
+        </div>
         {/* Accesos directos siempre visibles en 1 fila (un cliente nuevo los ve al instante) */}
         <div className="grid grid-cols-4 gap-1.5">
           {(["reservas", "beneficios"] as const).map((tabId) => {
@@ -805,10 +808,10 @@ export function ClientPortal() {
                         <span>{claimFeedback.text}</span>
                         {claimFeedback.ok && claimFeedback.readyGiftcard && (
                           <Link
-                            href={`/reservar?servicio=${claimFeedback.readyGiftcard.servicioId ?? ""}&promo=${claimFeedback.readyGiftcard.codigo}&from=mi-cuenta`}
+                            href={`/reservar?servicio=${claimFeedback.readyGiftcard.servicioId ?? ""}&promo=${claimFeedback.readyGiftcard.codigo}&giftcard=1&from=mi-cuenta`}
                             className="rounded-lg bg-emerald-600 text-white font-bold px-3 py-1.5"
                           >
-                            Reservar fecha →
+                            Elegir fecha y hora →
                           </Link>
                         )}
                       </div>
@@ -855,7 +858,7 @@ export function ClientPortal() {
                               <div className="flex items-center gap-2">
                                 {!isRedeemed ? (
                                   <Link
-                                    href={`/reservar?servicio=${gc.servicio_id ?? ""}&promo=${gc.codigo}&from=mi-cuenta`}
+                                    href={`/reservar?servicio=${gc.servicio_id ?? ""}&promo=${gc.codigo}&giftcard=1&from=mi-cuenta`}
                                     className="flex-1 text-center rounded-xl bg-white text-lumica-600 text-xs font-bold px-3 py-2"
                                   >
                                     Elegir fecha →

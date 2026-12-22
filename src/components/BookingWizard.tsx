@@ -1,25 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
   Calendar,
-  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Gift,
   Info,
   MessageCircle,
   Sparkles,
   Tag,
+  Ticket,
   UserCheck,
+  X,
 } from "lucide-react";
 import { BackButton } from "./BackButton";
 import { ChileanPhoneInput } from "./ChileanPhoneInput";
+import { KawaiiBloomProgress } from "./KawaiiBloomProgress";
 import {
   Cita,
   NEGOCIO_LUMICA,
@@ -34,6 +37,7 @@ import {
   buildClientConfirmationText,
   buildSameDayReminderText,
   buildWhatsAppAdminLink,
+  formatChileanDate,
   formatFriendlyDate,
   getMondayOfWeek,
   getWeekAvailability,
@@ -42,6 +46,7 @@ import {
   DemoStoreState,
   createAtomicBooking,
   evaluatePromoCode,
+  isCouponAvailable,
   loadDemoState,
 } from "@/lib/demo-store";
 
@@ -53,13 +58,22 @@ export function BookingWizard() {
   const initialProfId = searchParams.get("profesional");
   const initialPromo = searchParams.get("promo");
   const fromClientPortal = searchParams.get("from") === "mi-cuenta";
+  const fromGiftcardParam = searchParams.get("giftcard") === "1";
   const backHref = fromClientPortal ? "/mi-cuenta" : "/";
   const backLabel = fromClientPortal ? "Volver a Mi Cuenta" : "Volver al inicio";
 
   const [store, setStore] = useState<DemoStoreState | null>(null);
+  const [isClientLoggedIn, setIsClientLoggedIn] = useState(false);
+  const [showServicePickerInGiftMode, setShowServicePickerInGiftMode] = useState(false);
   const [filter, setFilter] = useState<"Todos" | ServiceCategory>("Todos");
   const [mobileSrvPage, setMobileSrvPage] = useState(0);
   const [mobileDayOffset, setMobileDayOffset] = useState(0); // 0 = lun-mié, 3 = jue-sáb
+
+  const serviceSectionRef = useRef<HTMLDivElement | null>(null);
+  const daySectionRef = useRef<HTMLDivElement | null>(null);
+  const slotSectionRef = useRef<HTMLDivElement | null>(null);
+  const datosSectionRef = useRef<HTMLDivElement | null>(null);
+  const hasAutoScrolledGiftRef = useRef(false);
 
   const [selectedServiceId, setSelectedServiceId] = useState<string>(
     initialServiceId ?? ""
@@ -76,19 +90,32 @@ export function BookingWizard() {
   const [clienteCorreo, setClienteCorreo] = useState("");
   const [notas, setNotas] = useState("");
 
-  const [promoInput, setPromoInput] = useState(initialPromo ?? "");
+  const [promoInput, setPromoInput] = useState("");
+  const [pendingCouponCode, setPendingCouponCode] = useState<string | null>(null);
   const [appliedPromo, setAppliedPromo] = useState<{
     code: string;
     discount: number;
     label: string;
+    isGiftcard?: boolean;
   } | null>(null);
   const [promoMsg, setPromoMsg] = useState<string | null>(null);
+  const [giftcardRedirectHint, setGiftcardRedirectHint] = useState(false);
 
   const [waitlistDate, setWaitlistDate] = useState<string | null>(null);
   const [waitlistSuccess, setWaitlistSuccess] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedCita, setConfirmedCita] = useState<Cita | null>(null);
+
+  useEffect(() => {
+    const checkSession = () => {
+      if (typeof window === "undefined") return;
+      const active =
+        fromClientPortal || window.sessionStorage.getItem("lumica_client_active") === "1";
+      setIsClientLoggedIn(active);
+    };
+    checkSession();
+  }, [fromClientPortal]);
 
   useEffect(() => {
     const sync = () => {
@@ -106,6 +133,20 @@ export function BookingWizard() {
     window.addEventListener("lumica-store-updated", sync);
     return () => window.removeEventListener("lumica-store-updated", sync);
   }, [selectedProfId]);
+
+  // Auto-rellena datos de la clienta cuando tiene sesión iniciada en /mi-cuenta
+  useEffect(() => {
+    if (!isClientLoggedIn || !store?.clientProfile) return;
+    const p = store.clientProfile;
+    setClienteNombre((prev) => (prev.trim() ? prev : p.nombre));
+    setClienteCorreo((prev) => (prev.trim() ? prev : p.correo));
+    setClienteTelefono((prev) => {
+      if (prev.replace(/\D/g, "").length === 9) return prev;
+      const digits = p.telefono.replace(/\D/g, "");
+      const local9 = digits.startsWith("56") ? digits.slice(2, 11) : digits.slice(0, 9);
+      return local9;
+    });
+  }, [isClientLoggedIn, store]);
 
   const activeServicios = useMemo(
     () => (store?.servicios ?? SERVICIOS_LUMICA).filter((s) => s.activo),
@@ -141,17 +182,113 @@ export function BookingWizard() {
     [activeServicios, selectedServiceId]
   );
 
-  // Auto-aplica el cupón o Giftcard cuando viene preseleccionado desde /mi-cuenta
+  // Detecta si la reserva proviene del canje dedicado de una Giftcard (/giftcards o /mi-cuenta)
+  const activeGiftcard = useMemo(() => {
+    if (!store || !initialPromo) return null;
+    const clean = initialPromo.trim().toUpperCase();
+    const gc = store.giftcards.find((g) => g.codigo.toUpperCase() === clean);
+    if (!gc || gc.estado === "canjeada") return null;
+    return gc;
+  }, [store, initialPromo]);
+
+  const isGiftcardMode = Boolean(activeGiftcard || (fromGiftcardParam && initialPromo));
+
+  // Si llegó por Giftcard sin servicio en URL pero la Giftcard trae servicio_id, lo preseleccionamos
   useEffect(() => {
-    if (!store || !selectedService || !initialPromo || appliedPromo) return;
-    const res = evaluatePromoCode(store, initialPromo, selectedService.precio);
+    if (!activeGiftcard) return;
+    if (!selectedServiceId && activeGiftcard.servicio_id) {
+      setSelectedServiceId(activeGiftcard.servicio_id);
+    }
+  }, [activeGiftcard, selectedServiceId]);
+
+  // Cupones disponibles de la clienta logueada (SOLO cupones, NUNCA Giftcards)
+  const availableClientCoupons = useMemo(() => {
+    if (!store || !isClientLoggedIn) return [];
+    const email = store.clientProfile.correo.toLowerCase();
+    const nombre = store.clientProfile.nombre.toLowerCase();
+    const list: {
+      codigo: string;
+      titulo: string;
+      etiqueta: string;
+      validoHasta?: string;
+      origen?: string;
+    }[] = [];
+    const seen = new Set<string>();
+
+    for (const c of store.cuponesAdmin) {
+      if (!isCouponAvailable(c)) continue;
+      const target = (c.asignadoA ?? "todas").toLowerCase();
+      if (target !== "todas" && target !== email && target !== nombre) continue;
+      const key = c.codigo.toUpperCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({
+        codigo: c.codigo,
+        titulo: c.titulo,
+        etiqueta: c.tipo === "porcentaje" ? `-${c.valor}%` : `-${formatCLP(c.valor)}`,
+        validoHasta: c.validoHasta,
+        origen: c.origen,
+      });
+    }
+
+    for (const pc of store.clientProfile.cupones) {
+      if (pc.usado) continue;
+      const key = pc.codigo.toUpperCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({
+        codigo: pc.codigo,
+        titulo: pc.titulo,
+        etiqueta: pc.descuentoClp > 0 ? `-${formatCLP(pc.descuentoClp)}` : "Beneficio",
+      });
+    }
+
+    return list;
+  }, [store, isClientLoggedIn]);
+
+  // Auto-aplica la Giftcard o cupón preseleccionado desde URL (/giftcards o /mi-cuenta)
+  useEffect(() => {
+    if (!store || !selectedService) return;
+    const codeToTry = appliedPromo ? null : pendingCouponCode ?? initialPromo;
+    if (!codeToTry) return;
+    const res = evaluatePromoCode(store, codeToTry, selectedService.precio);
     if (res.valid) {
-      setAppliedPromo({ code: res.code, discount: res.discount, label: res.label });
-      setPromoMsg(`¡Aplicado! ${res.label}`);
-    } else {
+      const isGc = store.giftcards.some(
+        (g) => g.codigo.toUpperCase() === res.code.toUpperCase()
+      );
+      setAppliedPromo({
+        code: res.code,
+        discount: res.discount,
+        label: res.label,
+        isGiftcard: isGc,
+      });
+      setPromoMsg(isGc ? `Giftcard aplicada: ${res.label}` : `¡Cupón ${res.code} aplicado! (${res.label})`);
+      setPendingCouponCode(null);
+    } else if (initialPromo && !pendingCouponCode) {
       setPromoMsg(res.error);
     }
-  }, [store, selectedService, initialPromo, appliedPromo]);
+  }, [store, selectedService, initialPromo, appliedPromo, pendingCouponCode]);
+
+  // Recalcula el descuento si cambia el servicio y ya había un cupón/giftcard aplicado
+  useEffect(() => {
+    if (!store || !selectedService || !appliedPromo) return;
+    const res = evaluatePromoCode(store, appliedPromo.code, selectedService.precio);
+    if (res.valid && res.discount !== appliedPromo.discount) {
+      setAppliedPromo((prev) =>
+        prev ? { ...prev, discount: res.discount, label: res.label } : prev
+      );
+    }
+  }, [store, selectedService, appliedPromo]);
+
+  // En Modo Giftcard, baja directo a elegir fecha y horario disponible
+  useEffect(() => {
+    if (!isGiftcardMode || !selectedService || hasAutoScrolledGiftRef.current) return;
+    hasAutoScrolledGiftRef.current = true;
+    const t = setTimeout(() => {
+      daySectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [isGiftcardMode, selectedService]);
 
   const filteredServices = useMemo(
     () =>
@@ -193,14 +330,6 @@ export function BookingWizard() {
     () => weekDays.find((d) => d.fecha === selectedDate) ?? null,
     [weekDays, selectedDate]
   );
-
-  const currentStep = useMemo(() => {
-    if (confirmedCita) return 4;
-    if (selectedSlot) return 4;
-    if (selectedDate) return 3;
-    if (selectedService) return 2;
-    return 1;
-  }, [selectedService, selectedDate, selectedSlot, confirmedCita]);
 
   const progressPct = useMemo(() => {
     if (confirmedCita) return 100;
@@ -254,19 +383,64 @@ export function BookingWizard() {
     }
   }
 
-  function handleApplyPromo() {
-    if (!selectedService || !store) {
-      setPromoMsg("Primero elige un servicio para aplicar el código.");
+  function handleApplyPromo(explicitCode?: string) {
+    setGiftcardRedirectHint(false);
+    const rawCode = (explicitCode ?? promoInput).trim().toUpperCase();
+    if (!rawCode) {
+      setPromoMsg("Ingresa un código de cupón.");
       return;
     }
-    const res = evaluatePromoCode(store, promoInput, selectedService.precio);
+
+    // Separación estricta: las Giftcards se canjean aparte (/giftcards o /mi-cuenta) para ir directo a fecha y hora
+    const isGiftcardCode =
+      rawCode.startsWith("GC-") ||
+      Boolean(store?.giftcards.some((g) => g.codigo.toUpperCase() === rawCode));
+    if (isGiftcardCode) {
+      setAppliedPromo(null);
+      setGiftcardRedirectHint(true);
+      setPromoMsg(
+        "Las Giftcards se canjean en su sección dedicada para llevarte directo a elegir tu fecha y hora."
+      );
+      return;
+    }
+
+    if (!selectedService || !store) {
+      setPendingCouponCode(rawCode);
+      setPromoMsg(`Cupón ${rawCode} listo: se aplicará automáticamente al elegir tu servicio.`);
+      return;
+    }
+
+    const res = evaluatePromoCode(store, rawCode, selectedService.precio);
     if (!res.valid) {
       setAppliedPromo(null);
       setPromoMsg(res.error);
       return;
     }
-    setAppliedPromo({ code: res.code, discount: res.discount, label: res.label });
-    setPromoMsg(`¡Código ${res.code} aplicado! (${res.label})`);
+    setAppliedPromo({
+      code: res.code,
+      discount: res.discount,
+      label: res.label,
+      isGiftcard: false,
+    });
+    setPromoInput("");
+    setPromoMsg(`¡Cupón ${res.code} aplicado! (${res.label})`);
+  }
+
+  function handleToggleClientCoupon(code: string) {
+    if (appliedPromo && appliedPromo.code.toUpperCase() === code.toUpperCase()) {
+      setAppliedPromo(null);
+      setPendingCouponCode(null);
+      setPromoMsg("Cupón retirado.");
+      return;
+    }
+    handleApplyPromo(code);
+  }
+
+  function handleRemovePromo() {
+    setAppliedPromo(null);
+    setPendingCouponCode(null);
+    setPromoMsg(null);
+    setGiftcardRedirectHint(false);
   }
 
   function handleConfirm() {
@@ -456,84 +630,178 @@ export function BookingWizard() {
       </div>
 
       {/* Top Soft Blush Header */}
-      <div className="bg-gradient-to-b from-[#FFF1F7] via-[#FFF8FB] to-white border-b border-lumica-100/70 pt-6 pb-8 px-4">
+      <div className="bg-gradient-to-b from-[#FFF1F7] via-[#FFF8FB] to-white border-b border-lumica-100/70 pt-6 pb-7 px-4">
         <div className="max-w-5xl mx-auto text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-lumica-50 border border-lumica-200 px-4 py-1 text-xs font-semibold text-lumica-600">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            {NEGOCIO_LUMICA.nombreConEmoji}
+            {isGiftcardMode ? (
+              <>
+                <Gift className="w-3.5 h-3.5 text-lumica-500" />
+                Canje directo de Giftcard · {NEGOCIO_LUMICA.nombre}
+              </>
+            ) : isClientLoggedIn && store?.clientProfile ? (
+              <>
+                <Sparkles className="w-3.5 h-3.5 text-lumica-500" />
+                Sesión activa · {store.clientProfile.nombre}
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5 text-lumica-500" />
+                {NEGOCIO_LUMICA.nombre} · Ovalle
+              </>
+            )}
           </span>
           <h1 className="mt-3 font-sans text-3xl sm:text-5xl font-bold tracking-tight text-ink">
-            Reserva tu hora
+            {isGiftcardMode
+              ? "Elige fecha y hora para tu Giftcard"
+              : isClientLoggedIn
+              ? "Reserva tu hora"
+              : "Reserva tu hora sin cuenta"}
           </h1>
-          <p className="mt-2.5 text-xs sm:text-base text-ink-muted max-w-md mx-auto">
-            Sin cuenta, sin complicaciones. Completa los pasos y asegura tu cita.
+          <p className="mt-2.5 text-xs sm:text-base text-ink-muted max-w-lg mx-auto">
+            {isGiftcardMode
+              ? "Tu regalo ya está aplicado ($0). Solo escoge el día y horario que mejor te acomode, sin necesidad de cuenta."
+              : isClientLoggedIn
+              ? "Tus datos y cupones disponibles ya están listos para aplicarlos en 1 clic."
+              : "No necesitas cuenta para reservar ni para comprar o canjear Giftcards. Solo ingresa tus datos al final."}
           </p>
+          {!isClientLoggedIn && (
+            <p className="mt-2 text-[11px] sm:text-xs text-ink-subtle">
+              ¿Eres clienta frecuente y quieres sumar puntos o usar tus cupones?{" "}
+              <Link
+                href="/mi-cuenta"
+                className="font-semibold text-lumica-600 hover:underline"
+              >
+                Iniciar sesión (opcional) →
+              </Link>
+            </p>
+          )}
         </div>
       </div>
 
-      {/* Stepper & Progress Bar */}
-      <div className="max-w-5xl mx-auto px-3 sm:px-4 mt-5">
-        <div className="flex items-center justify-between text-xs mb-1.5">
-          <span className="font-medium text-ink-muted">Progreso</span>
-          <span className="font-semibold text-lumica-500">{progressPct}%</span>
-        </div>
-        <div className="h-1.5 w-full rounded-full bg-gray-200 overflow-hidden">
-          <div
-            className="h-full bg-lumica-500 rounded-full transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
+      {/* Barra de progreso lineal libre (sin tarjetita) que baja contigo al scrollear */}
+      <div className="sticky top-[56px] z-20 bg-[#FAFAFC]/90 backdrop-blur-md">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4">
+          {(() => {
+            const dataDone =
+              clienteNombre.trim().length >= 3 &&
+              clienteTelefono.replace(/\D/g, "").length === 9;
 
-        <div className="mt-4 rounded-2xl bg-white border border-gray-100 shadow-xs px-2 sm:px-4 py-3.5 grid grid-cols-4 gap-1 sm:gap-2">
-          {[
-            { num: 1, label: "Servicio" },
-            { num: 2, label: "Día" },
-            { num: 3, label: "Hora" },
-            { num: 4, label: "Confirmar" },
-          ].map((st) => {
-            const done = currentStep > st.num;
-            const active = currentStep === st.num;
+            const milestones = [
+              {
+                num: 1,
+                title: "Servicio",
+                done: Boolean(selectedService),
+                active: !selectedService,
+                onJump: () => {
+                  if (isGiftcardMode) setShowServicePickerInGiftMode(true);
+                  serviceSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                },
+              },
+              {
+                num: 2,
+                title: "Día",
+                done: Boolean(selectedDate),
+                active: Boolean(selectedService) && !selectedDate,
+                onJump: () =>
+                  daySectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              },
+              {
+                num: 3,
+                title: "Horario",
+                done: Boolean(selectedSlot),
+                active: Boolean(selectedDate) && !selectedSlot,
+                onJump: () =>
+                  slotSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              },
+              {
+                num: 4,
+                title: "Confirmación",
+                done: dataDone,
+                active: Boolean(selectedSlot) && !dataDone,
+                onJump: () =>
+                  datosSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              },
+            ];
+
             return (
-              <div key={st.num} className="flex flex-col items-center text-center">
-                <div
-                  className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center transition-all ${
-                    active || done
-                      ? "bg-lumica-500 text-white shadow-sm"
-                      : "bg-gray-200 text-ink-subtle"
-                  }`}
-                >
-                  {done ? <Check className="w-4 h-4" /> : st.num}
-                </div>
-                <span
-                  className={`mt-1.5 text-[11px] sm:text-xs font-medium leading-tight ${
-                    active || done ? "text-ink font-semibold" : "text-ink-subtle"
-                  }`}
-                >
-                  {st.label}
-                </span>
-              </div>
+              <KawaiiBloomProgress
+                milestones={milestones}
+                progressPct={progressPct}
+              />
             );
-          })}
+          })()}
         </div>
+      </div>
 
+      {/* Main Booking Container */}
+      <div className="max-w-5xl mx-auto px-3 sm:px-4 mt-3">
         {/* Main Booking Card (overflow-x-clip permite que Resumen + Confirmar bajen sticky en PC) */}
-        <div className="mt-5 rounded-3xl bg-white border border-gray-100 shadow-card overflow-x-clip">
-          <div className="bg-booking-bar rounded-t-3xl px-5 sm:px-6 py-4 text-white">
-            <h2 className="font-bold text-base sm:text-lg">Reserva tu hora</h2>
-            <p className="text-xs text-white/90">Elige servicio, especialista, día y bloque</p>
+        <div className="rounded-3xl bg-white border border-gray-100 shadow-card overflow-x-clip">
+          <div className="bg-booking-bar rounded-t-3xl px-5 sm:px-6 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold text-base sm:text-lg">
+                {isGiftcardMode
+                  ? "Canje de Giftcard — Elige día y horario"
+                  : isClientLoggedIn && store?.clientProfile
+                  ? `Reserva para ${store.clientProfile.nombre}`
+                  : "Reserva tu hora sin cuenta"}
+              </h2>
+              <p className="text-xs text-white/90">
+                {isGiftcardMode
+                  ? "Servicio incluido en tu regalo · Selecciona fecha y bloque libre"
+                  : "Elige servicio, especialista, día y bloque disponible"}
+              </p>
+            </div>
+            {isGiftcardMode && activeGiftcard && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-xs px-3 py-1 text-xs font-bold font-mono">
+                <Gift className="w-3.5 h-3.5" />
+                {activeGiftcard.codigo}
+              </span>
+            )}
           </div>
 
           <div className="p-4 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-7 items-start">
             {/* LEFT COLUMN */}
             <div className="md:col-span-7 space-y-7">
-              {/* 1. Servicio */}
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <h3 className="text-sm font-bold text-ink">1. Elige tu servicio</h3>
-                  <span className="text-[11px] text-ink-subtle">
-                    {filteredServices.length} opciones
-                  </span>
+              {/* Banner compacto en Modo Giftcard (salta directo a fecha y hora, con opción de cambiar servicio si desea) */}
+              {isGiftcardMode && activeGiftcard && !showServicePickerInGiftMode ? (
+                <div
+                  ref={serviceSectionRef}
+                  className="rounded-2xl bg-gradient-to-r from-[#FFF1F7] to-white border border-lumica-300 p-4 flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-10 h-10 rounded-xl bg-lumica-500 text-white flex items-center justify-center shrink-0 shadow-pink">
+                      <Gift className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-lumica-600">
+                        Giftcard aplicada · {activeGiftcard.codigo}
+                      </p>
+                      <p className="text-sm font-bold text-ink truncate">
+                        {selectedService?.nombre ?? activeGiftcard.servicio_nombre}
+                      </p>
+                      <p className="text-xs text-emerald-700 font-semibold">
+                        Servicio cubierto ({formatCLP(activeGiftcard.monto)} → $0) · Ahora elige tu fecha y hora abajo
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowServicePickerInGiftMode(true)}
+                    className="rounded-xl border border-lumica-200 bg-white hover:bg-lumica-50 text-lumica-600 text-xs font-semibold px-3 py-1.5 shrink-0"
+                  >
+                    Cambiar servicio
+                  </button>
                 </div>
+              ) : (
+                /* 1. Servicio */
+                <div ref={serviceSectionRef}>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h3 className="text-sm font-bold text-ink">1. Elige tu servicio</h3>
+                    <span className="text-[11px] text-ink-subtle">
+                      {filteredServices.length} opciones
+                    </span>
+                  </div>
 
                 <div className="flex items-center gap-2 mb-4 flex-wrap">
                   {(["Todos", "Pestañas", "Cejas", "Uñas", "Combos"] as const).map((tab) => (
@@ -656,6 +924,7 @@ export function BookingWizard() {
                   })}
                 </div>
               </div>
+              )}
 
               {/* 2. Profesional (soporta múltiples trabajadores/ayudantes creados en /admin) */}
               {selectedService && (
@@ -702,7 +971,7 @@ export function BookingWizard() {
 
               {/* 3. Disponibilidad de la semana con accesibilidad < y > sin deslizar */}
               {selectedService && (
-                <div className="pt-3 border-t border-gray-100">
+                <div ref={daySectionRef} className="pt-3 border-t border-gray-100 scroll-mt-44">
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
                       <Calendar className="w-4 h-4 text-lumica-500" />
@@ -938,7 +1207,7 @@ export function BookingWizard() {
 
               {/* 4. Bloques horarios disponibles */}
               {activeDayObj && activeDayObj.slotsDisponibles.length > 0 && (
-                <div className="pt-3 border-t border-gray-100">
+                <div ref={slotSectionRef} className="pt-3 border-t border-gray-100 scroll-mt-44">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h3 className="text-sm font-bold text-ink flex items-center gap-1.5">
                       <Clock className="w-4 h-4 text-lumica-500" />
@@ -981,7 +1250,7 @@ export function BookingWizard() {
                   clienteCorreo.trim().length > 0 &&
                   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clienteCorreo.trim());
                 return (
-                  <div className="pt-4 border-t border-gray-100 space-y-4">
+                  <div ref={datosSectionRef} className="pt-4 border-t border-gray-100 space-y-4 scroll-mt-44">
                     <h3 className="text-sm font-bold text-ink">Tus datos para confirmar</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
@@ -1088,7 +1357,7 @@ export function BookingWizard() {
             </div>
 
             {/* RIGHT COLUMN: Sticky Resumen + Código + Confirmar Reserva (baja contigo al scrollear en PC) */}
-            <aside className="md:col-span-5 md:sticky md:top-24 self-start space-y-4">
+            <aside className="md:col-span-5 md:sticky md:top-44 self-start space-y-4">
               <div className="rounded-2xl border border-lumica-300/90 bg-white p-5">
                 <p className="text-xs font-bold text-lumica-500 flex items-center gap-1.5 mb-3">
                   <span>⚡</span> Resumen
@@ -1145,35 +1414,188 @@ export function BookingWizard() {
                 </dl>
               </div>
 
-              <div>
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Tag className="w-3.5 h-3.5 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={promoInput}
-                      onChange={(e) => setPromoInput(e.target.value)}
-                      placeholder="Código promocional o giftcard"
-                      className="w-full rounded-xl border border-gray-200 focus:border-lumica-400 outline-none pl-8 pr-3 py-2.5 text-xs sm:text-sm"
-                    />
+              {/* Sección de Beneficios: Giftcard bloqueada (si vino de canje) O Cupones (NUNCA Giftcards aquí) */}
+              {appliedPromo?.isGiftcard ? (
+                <div className="rounded-2xl bg-gradient-to-r from-[#FFF1F7] to-emerald-50/60 border border-lumica-200 p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-lumica-700">
+                      <Gift className="w-4 h-4 text-lumica-500" />
+                      Giftcard aplicada
+                    </span>
+                    <code className="font-mono text-[11px] font-bold bg-white border border-lumica-200 text-lumica-600 px-2 py-0.5 rounded-lg">
+                      {appliedPromo.code}
+                    </code>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleApplyPromo}
-                    className="rounded-xl border border-indigo-200 hover:bg-indigo-50 text-indigo-700 font-semibold text-xs sm:text-sm px-4 py-2.5 transition-colors"
-                  >
-                    Aplicar
-                  </button>
-                </div>
-                {promoMsg ? (
-                  <p className="mt-1.5 text-[11px] font-medium text-lumica-600">{promoMsg}</p>
-                ) : (
-                  <p className="mt-1.5 text-[11px] text-ink-subtle">
-                    Demo: prueba <code className="font-mono text-lumica-600">LUMICA10</code> o{" "}
-                    <code className="font-mono text-lumica-600">GC-DEMO-2026</code>
+                  <p className="text-[11px] text-emerald-800 font-medium">
+                    {appliedPromo.label} · Se invalidará automáticamente al confirmar tu reserva.
                   </p>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {/* Si la clienta inició sesión, muestra sus cupones disponibles para aplicar en 1 clic */}
+                  {isClientLoggedIn && (
+                    <div className="rounded-2xl bg-lumica-50/60 border border-lumica-200/80 p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
+                          <Ticket className="w-3.5 h-3.5 text-lumica-500" />
+                          Tus cupones disponibles ({availableClientCoupons.length})
+                        </span>
+                        {appliedPromo && (
+                          <button
+                            type="button"
+                            onClick={handleRemovePromo}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:underline"
+                          >
+                            <X className="w-3 h-3" /> Quitar
+                          </button>
+                        )}
+                      </div>
+
+                      {availableClientCoupons.length === 0 ? (
+                        <p className="text-[11px] text-ink-muted">
+                          No tienes cupones activos en tu cuenta ahora. Si tienes un código, agrégalo abajo.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                          {availableClientCoupons.map((cp) => {
+                            const isApplied =
+                              appliedPromo?.code.toUpperCase() === cp.codigo.toUpperCase() ||
+                              pendingCouponCode?.toUpperCase() === cp.codigo.toUpperCase();
+                            return (
+                              <button
+                                key={cp.codigo}
+                                type="button"
+                                onClick={() => handleToggleClientCoupon(cp.codigo)}
+                                className={`w-full text-left rounded-xl px-3 py-2 border transition-all flex items-center justify-between gap-2 ${
+                                  isApplied
+                                    ? "bg-lumica-500 border-lumica-500 text-white shadow-sm"
+                                    : "bg-white border-lumica-200 hover:border-lumica-400 text-ink"
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span
+                                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                        isApplied
+                                          ? "bg-white/25 text-white"
+                                          : "bg-lumica-100 text-lumica-700"
+                                      }`}
+                                    >
+                                      {cp.etiqueta}
+                                    </span>
+                                    <span className="font-mono text-[11px] font-bold truncate">
+                                      {cp.codigo}
+                                    </span>
+                                  </div>
+                                  <p
+                                    className={`text-[11px] truncate mt-0.5 ${
+                                      isApplied ? "text-white/90" : "text-ink-muted"
+                                    }`}
+                                  >
+                                    {cp.titulo}
+                                    {cp.validoHasta
+                                      ? ` · Hasta ${formatChileanDate(cp.validoHasta)}`
+                                      : ""}
+                                  </p>
+                                </div>
+                                <span
+                                  className={`text-[11px] font-bold shrink-0 ${
+                                    isApplied ? "text-white" : "text-lumica-600"
+                                  }`}
+                                >
+                                  {isApplied ? "Aplicado ✓" : "Usar"}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Caja manual para agregar o canjear un código de cupón (SIN Giftcards) */}
+                  <div>
+                    <label className="block text-[11px] font-semibold text-ink-muted mb-1.5">
+                      {isClientLoggedIn ? "¿Tienes otro código de cupón?" : "Agregar código de cupón"}
+                    </label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <Tag className="w-3.5 h-3.5 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={promoInput}
+                          onChange={(e) => {
+                            setPromoInput(e.target.value.toUpperCase());
+                            setGiftcardRedirectHint(false);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleApplyPromo();
+                            }
+                          }}
+                          placeholder="Código de cupón (ej: LUMICA10)"
+                          className="w-full rounded-xl border border-gray-200 focus:border-lumica-400 outline-none pl-8 pr-3 py-2.5 text-xs sm:text-sm font-mono uppercase"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleApplyPromo()}
+                        className="rounded-xl border border-lumica-300 bg-lumica-50 hover:bg-lumica-500 text-lumica-700 hover:text-white font-semibold text-xs sm:text-sm px-4 py-2.5 transition-colors shrink-0"
+                      >
+                        Aplicar
+                      </button>
+                    </div>
+
+                    {appliedPromo && !isClientLoggedIn && (
+                      <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-[11px] text-emerald-800">
+                        <span className="font-semibold truncate">
+                          Cupón {appliedPromo.code} aplicado ({appliedPromo.label})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleRemovePromo}
+                          className="text-rose-600 font-bold hover:underline shrink-0"
+                        >
+                          Quitar
+                        </button>
+                      </div>
+                    )}
+
+                    {promoMsg && (
+                      <p
+                        className={`mt-1.5 text-[11px] font-medium ${
+                          giftcardRedirectHint ? "text-amber-700" : "text-lumica-600"
+                        }`}
+                      >
+                        {promoMsg}
+                      </p>
+                    )}
+
+                    {giftcardRedirectHint ? (
+                      <Link
+                        href={isClientLoggedIn ? "/mi-cuenta" : "/giftcards#canjear-giftcard"}
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-lumica-500 hover:bg-lumica-600 text-white text-xs font-bold px-3.5 py-2 shadow-pink transition-all"
+                      >
+                        <Gift className="w-3.5 h-3.5" />
+                        Ir a canjear mi Giftcard →
+                      </Link>
+                    ) : !promoMsg && !isClientLoggedIn ? (
+                      <p className="mt-1.5 text-[11px] text-ink-subtle flex flex-wrap items-center justify-between gap-1">
+                        <span>
+                          Demo cupón: <code className="font-mono text-lumica-600">LUMICA10</code>
+                        </span>
+                        <Link
+                          href="/giftcards#canjear-giftcard"
+                          className="text-lumica-600 font-semibold hover:underline"
+                        >
+                          ¿Tienes Giftcard? Canjéala aquí →
+                        </Link>
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              )}
 
               {errorMsg && (
                 <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 flex items-start gap-2">

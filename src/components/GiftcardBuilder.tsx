@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Check,
   CheckCircle2,
@@ -25,7 +26,6 @@ import {
   BancoTransferencia,
   addGiftcardSolicitud,
   loadDemoState,
-  redeemGiftcardCode,
 } from "@/lib/demo-store";
 import { openPrintableGiftcardPdf } from "@/lib/giftcard-pdf";
 
@@ -35,6 +35,7 @@ interface GiftcardBuilderProps {
 }
 
 export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuilderProps = {}) {
+  const router = useRouter();
   const [servicios, setServicios] = useState<Servicio[]>(SERVICIOS_LUMICA);
   const [banco, setBanco] = useState<BancoTransferencia>(NEGOCIO_LUMICA.bancoDemo);
   const [selectedServiceId, setSelectedServiceId] = useState<string>("");
@@ -87,9 +88,45 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
 
   function handleRedeemOnPage(e: React.FormEvent) {
     e.preventDefault();
-    const res = redeemGiftcardCode(redeemInput);
-    setRedeemResult({ ok: res.ok, message: res.message, giftcard: res.giftcard });
-    if (res.ok) setRedeemInput("");
+    const clean = redeemInput.trim().toUpperCase();
+    if (!clean) {
+      setRedeemResult({
+        ok: false,
+        message: "Ingresa tu código de Giftcard (ej: GC-DEMO-2026).",
+      });
+      return;
+    }
+    const state = loadDemoState();
+    const gc = state.giftcards.find((g) => g.codigo.toUpperCase() === clean);
+    if (!gc) {
+      setRedeemResult({
+        ok: false,
+        message: "No encontramos una Giftcard con ese código.",
+      });
+      return;
+    }
+    if (gc.estado === "canjeada") {
+      setRedeemResult({
+        ok: false,
+        message: "Esta Giftcard ya fue canjeada e invalidada anteriormente.",
+      });
+      return;
+    }
+
+    setRedeemResult({
+      ok: true,
+      message: "¡Giftcard válida! Te llevamos directo a elegir fecha y horario disponible...",
+      giftcard: gc,
+    });
+    setRedeemInput("");
+
+    const params = new URLSearchParams();
+    if (gc.servicio_id) params.set("servicio", gc.servicio_id);
+    params.set("promo", gc.codigo);
+    params.set("giftcard", "1");
+    setTimeout(() => {
+      router.push(`/reservar?${params.toString()}`);
+    }, 650);
   }
 
   const selectedService = servicios.find((s) => s.id === selectedServiceId) ?? null;
@@ -383,15 +420,18 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
               giftcard llega por correo y dura 1 mes.
             </p>
 
-            {/* Bloque para CANJEAR una Giftcard existente (queda invalidada para otras ocasiones) */}
-            <div className="mt-6 rounded-2xl bg-white border border-lumica-200 p-4 sm:p-5 shadow-xs space-y-3">
+            {/* Bloque para CANJEAR una Giftcard existente (redirige directo a fecha y hora disponible) */}
+            <div
+              id="canjear-giftcard"
+              className="mt-6 rounded-2xl bg-white border border-lumica-200 p-4 sm:p-5 shadow-xs space-y-3"
+            >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
                     ¿RECIBISTE UNA GIFTCARD?
                   </p>
                   <p className="text-sm font-bold text-ink">
-                    Canjea tu código aquí (uso único — al canjearlo queda invalidado)
+                    Canjea tu código aquí y elige directo tu día y horario disponible
                   </p>
                 </div>
               </div>
@@ -410,7 +450,7 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
                   type="submit"
                   className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-lumica-500 hover:bg-lumica-600 text-white text-xs sm:text-sm font-bold px-5 py-2.5 shadow-pink shrink-0"
                 >
-                  <Gift className="w-4 h-4" /> Canjear Giftcard
+                  <Gift className="w-4 h-4" /> Canjear y elegir hora
                 </button>
               </form>
               {redeemResult && (
@@ -425,16 +465,15 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
                   {redeemResult.ok && redeemResult.giftcard && (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <span>
-                        Servicio: <strong>{redeemResult.giftcard.servicio_nombre}</strong> (
-                        {formatCLP(redeemResult.giftcard.monto)}) · Código{" "}
-                        <span className="line-through font-mono">{redeemResult.giftcard.codigo}</span>{" "}
-                        invalidado
+                        Servicio incluido: <strong>{redeemResult.giftcard.servicio_nombre}</strong> (
+                        {formatCLP(redeemResult.giftcard.monto)} → $0) · Código{" "}
+                        <code className="font-mono font-bold">{redeemResult.giftcard.codigo}</code>
                       </span>
                       <Link
-                        href={`/reservar?servicio=${redeemResult.giftcard.servicio_id ?? ""}`}
+                        href={`/reservar?servicio=${redeemResult.giftcard.servicio_id ?? ""}&promo=${encodeURIComponent(redeemResult.giftcard.codigo)}&giftcard=1`}
                         className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5"
                       >
-                        Agendar mi hora →
+                        Elegir fecha y hora →
                       </Link>
                     </div>
                   )}

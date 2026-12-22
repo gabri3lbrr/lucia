@@ -108,3 +108,146 @@
 .animate-gift-celebrate {
   animation: gift-celebrate-in 0.6s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
 }
+
+/* ================= Kawaii Blooming Progress Bar ================= */
+@keyframes kawaii-bar-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes kawaii-flower-bloom {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.35) rotate(-32deg);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.22) rotate(10deg);
+  }
+  80% {
+    transform: scale(0.94) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes kawaii-bud-pulse {
+  0%, 100% {
+    transform: scale(1) translateY(0px);
+  }
+  50% {
+    transform: scale(1.1) translateY(-2px);
+  }
+}
+
+@keyframes kawaii-pom-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+@keyframes kawaii-pom-bubble {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(calc(var(--bx) * 0.6), calc(var(--by) * 0.6)) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bx), var(--by)) scale(0.4);
+  }
+}
+
+@keyframes kawaii-bar-bubble-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.5);
+  }
+  35% {
+    opacity: 0.95;
+    transform: translateY(-7px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.65);
+  }
+}
+
+@keyframes kawaii-flower-sway {
+  0%, 100% {
+    transform: rotate(-4deg) scale(1);
+  }
+  50% {
+    transform: rotate(5deg) scale(1.06);
+  }
+}
+
+@keyframes kawaii-mini-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-40deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.2) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.kawaii-pink-bar {
+  background: linear-gradient(
+    90deg,
+    #f9a8d4 0%,
+    #f472b6 28%,
+    #ec4899 52%,
+    #f9a8d4 76%,
+    #f472b6 100%
+  );
+  background-size: 200% 100%;
+  animation: kawaii-bar-shimmer 2.8s linear infinite;
+}
+
+.animate-kawaii-bloom {
+  animation: kawaii-flower-bloom 0.62s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+.animate-kawaii-bud {
+  animation: kawaii-bud-pulse 2s ease-in-out infinite;
+}
+
+.animate-kawaii-pom-ring {
+  animation: kawaii-pom-ring 0.68s ease-out forwards;
+}
+
+.animate-kawaii-pom-bubble {
+  animation: kawaii-pom-bubble 0.78s cubic-bezier(0.18, 0.9, 0.32, 1) forwards;
+}
+
+.animate-kawaii-bubble-rise {
+  animation: kawaii-bar-bubble-rise 2.4s ease-in-out infinite;
+}
+
+.animate-kawaii-sway {
+  animation: kawaii-flower-sway 2.8s ease-in-out infinite;
+}
+
+.animate-kawaii-mini-bloom {
+  animation: kawaii-mini-bloom 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
