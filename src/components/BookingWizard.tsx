@@ -59,11 +59,12 @@ export function BookingWizard() {
   const initialPromo = searchParams.get("promo");
   const fromClientPortal = searchParams.get("from") === "mi-cuenta";
   const fromGiftcardParam = searchParams.get("giftcard") === "1";
-  const backHref = fromClientPortal ? "/mi-cuenta" : "/";
-  const backLabel = fromClientPortal ? "Volver a Mi Cuenta" : "Volver al inicio";
 
   const [store, setStore] = useState<DemoStoreState | null>(null);
-  const [isClientLoggedIn, setIsClientLoggedIn] = useState(false);
+  const [isClientLoggedIn, setIsClientLoggedIn] = useState(fromClientPortal);
+  const returnToClient = fromClientPortal || isClientLoggedIn;
+  const backHref = returnToClient ? "/mi-cuenta" : "/";
+  const backLabel = returnToClient ? "Volver a Mi Cuenta" : "Volver al inicio";
   const [showServicePickerInGiftMode, setShowServicePickerInGiftMode] = useState(false);
   const [filter, setFilter] = useState<"Todos" | ServiceCategory>("Todos");
   const [mobileSrvPage, setMobileSrvPage] = useState(0);
@@ -614,12 +615,12 @@ export function BookingWizard() {
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
           <BackButton href={backHref} label={backLabel} />
           <div className="flex items-center gap-2.5">
-            {fromClientPortal && (
+            {returnToClient && (
               <Link
                 href="/"
                 className="hidden sm:inline-block text-xs font-semibold text-ink-muted hover:text-lumica-600"
               >
-                Portada
+                Ir a portada
               </Link>
             )}
             <span className="inline-flex items-center gap-1 rounded-full bg-lumica-50 border border-lumica-200 px-3 py-1 text-[11px] font-bold text-lumica-600">

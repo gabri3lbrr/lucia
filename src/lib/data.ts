@@ -104,9 +104,11 @@ export interface Profesional {
   nombre: string;
   nombreCorto: string;
   rol: string;
+  titulo?: string; // ej. "Esteticista Integral · Certificada en Técnica Coreana"
   experiencia: string;
   especialidades: string[];
   bio: string;
+  instagramUrl?: string;
   correoAcceso?: string;
   passwordAcceso?: string;
   horariosPropios?: HorarioAtencion[];

@@ -391,7 +391,7 @@ export function ClientPortal() {
           </div>
 
           <div className="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <BackButton href="/" label="Volver al inicio" />
+            <BackButton href="/" label="Volver al inicio" forceHome />
             <Link href="/admin" className="font-bold text-lumica-600 hover:underline">
               ¿Admin? Entrar aquí →
             </Link>
@@ -479,7 +479,7 @@ export function ClientPortal() {
           })}
 
           <Link
-            href="/giftcards"
+            href="/giftcards?from=mi-cuenta"
             className="rounded-xl py-2 px-1.5 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold bg-white border border-lumica-200 text-lumica-600 hover:bg-lumica-50 transition-all"
           >
             <Gift className="w-4 h-4" />
@@ -533,7 +533,7 @@ export function ClientPortal() {
               })}
             </div>
             <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-              <BackButton href="/" label="Volver al inicio" />
+              <BackButton href="/" label="Volver al inicio" forceHome />
               <Link href="/admin" className="text-xs font-bold text-lumica-600 hover:underline">
                 Ir a /admin →
               </Link>
@@ -585,7 +585,7 @@ export function ClientPortal() {
               );
             })}
             <Link
-              href="/giftcards"
+              href="/giftcards?from=mi-cuenta"
               className="w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-left text-lumica-600 bg-lumica-50/70 hover:bg-lumica-100/70 transition-all"
             >
               <Gift className="w-4 h-4 shrink-0" />
@@ -826,7 +826,7 @@ export function ClientPortal() {
                           Giftcards ({clientGiftcards.filter((g) => g.estado !== "canjeada").length} disponibles)
                         </h3>
                         <Link
-                          href="/giftcards"
+                          href="/giftcards?from=mi-cuenta"
                           className="text-xs font-bold text-lumica-600 hover:underline"
                         >
                           Regalar →

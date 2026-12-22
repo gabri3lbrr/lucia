@@ -106,6 +106,7 @@ import {
   updateGiftcardEstado,
   updateProfesional,
   updateServicio,
+  updateSiteContent,
   verifyAdminCredentials,
   verifyHelperCredentials,
 } from "@/lib/demo-store";
@@ -180,17 +181,26 @@ export function AdminDashboard() {
   const [bulkMode, setBulkMode] = useState<"monto" | "porcentaje">("monto");
   const [bulkAmount, setBulkAmount] = useState("1000");
 
-  // Equipo / Trabajadores CRUD + subida de foto
+  // Equipo / Trabajadores CRUD + subida de foto + títulos editables
   const [showAddProfForm, setShowAddProfForm] = useState(false);
   const [editingProfId, setEditingProfId] = useState<string | null>(null);
   const [profNombre, setProfNombre] = useState("");
   const [profRol, setProfRol] = useState("Ayudante / Manicurista");
+  const [profTitulo, setProfTitulo] = useState("");
+  const [profExperiencia, setProfExperiencia] = useState("");
+  const [profInstagram, setProfInstagram] = useState("");
   const [profCorreo, setProfCorreo] = useState("");
   const [profPassword, setProfPassword] = useState("ayudante123");
   const [profBio, setProfBio] = useState("");
   const [profFoto, setProfFoto] = useState<string>("");
   const [profSpecs, setProfSpecs] = useState<string[]>(["Manicure", "Esmaltado permanente"]);
+  const [profCustomSpec, setProfCustomSpec] = useState("");
   const [profActivo, setProfActivo] = useState(true);
+
+  // Encabezado editable de la sección Equipo en la portada
+  const [editingTeamHeading, setEditingTeamHeading] = useState(false);
+  const [teamEyebrowInput, setTeamEyebrowInput] = useState("QUIÉN TE ATIENDE");
+  const [teamTitleInput, setTeamTitleInput] = useState(`El equipo de ${NEGOCIO_LUMICA.nombre}`);
 
   // Cupones CRUD
   const [showAddCuponForm, setShowAddCuponForm] = useState(false);
@@ -427,7 +437,7 @@ export function AdminDashboard() {
           </div>
 
           <div className="mt-5 flex justify-center">
-            <BackButton href="/" label="Volver a la portada pública" />
+            <BackButton href="/" label="Volver a la portada pública" forceHome />
           </div>
         </div>
       </div>
@@ -706,11 +716,15 @@ export function AdminDashboard() {
     setEditingProfId(null);
     setProfNombre("");
     setProfRol("Ayudante / Manicurista");
+    setProfTitulo("");
+    setProfExperiencia("");
+    setProfInstagram("");
     setProfCorreo("");
     setProfPassword("ayudante123");
     setProfBio("");
     setProfFoto("");
     setProfSpecs(["Manicure", "Esmaltado permanente"]);
+    setProfCustomSpec("");
     setProfActivo(true);
     setShowAddProfForm(true);
   }
@@ -719,13 +733,51 @@ export function AdminDashboard() {
     setEditingProfId(p.id);
     setProfNombre(p.nombre);
     setProfRol(p.rol);
+    setProfTitulo(p.titulo ?? "");
+    setProfExperiencia(p.experiencia ?? "");
+    setProfInstagram(
+      p.instagramUrl !== undefined
+        ? p.instagramUrl
+        : p.id === NEGOCIO_LUMICA.especialista.id
+        ? NEGOCIO_LUMICA.instagramUrl
+        : ""
+    );
     setProfCorreo(p.correoAcceso ?? "");
     setProfPassword(p.passwordAcceso ?? "ayudante123");
     setProfBio(p.bio);
     setProfFoto(p.fotoUrl ?? "");
     setProfSpecs(p.especialidades);
+    setProfCustomSpec("");
     setProfActivo(p.activo);
     setShowAddProfForm(true);
+  }
+
+  function handleAddCustomProfSpec() {
+    const clean = profCustomSpec.trim();
+    if (!clean) return;
+    setProfSpecs((prev) => (prev.includes(clean) ? prev : [...prev, clean]));
+    setProfCustomSpec("");
+  }
+
+  function handleSaveTeamHeading(e: React.FormEvent) {
+    e.preventDefault();
+    setConfirmDialog({
+      title: "¿Guardar encabezado de Equipo?",
+      message:
+        "¿Estás seguro de que quieres actualizar el título de la sección Equipo visible en la portada? Confirma, ¿sí o no?",
+      variant: "edit",
+      confirmLabel: "Sí, guardar cambios",
+      onConfirm: () => {
+        setStore(
+          updateSiteContent({
+            equipoEyebrow: teamEyebrowInput.trim(),
+            equipoTitulo: teamTitleInput.trim(),
+          })
+        );
+        setEditingTeamHeading(false);
+        showToast("Encabezado de la sección Equipo actualizado en la portada.");
+      },
+    });
   }
 
   async function handleProfPhotoUpload(
@@ -764,6 +816,9 @@ export function AdminDashboard() {
               nombre: cleanName,
               nombreCorto: cleanName.split(/\s+/)[0]?.toUpperCase() || "EQUIPO",
               rol: profRol.trim() || "Especialista",
+              titulo: profTitulo.trim() || undefined,
+              experiencia: profExperiencia.trim(),
+              instagramUrl: profInstagram.trim(),
               correoAcceso: profCorreo.trim() || undefined,
               passwordAcceso: profPassword.trim() || "ayudante123",
               bio: profBio.trim() || "Especialista de Lumica Beauty.",
@@ -772,7 +827,7 @@ export function AdminDashboard() {
               activo: profActivo,
             })
           );
-          showToast(`Perfil de "${cleanName}" actualizado.`);
+          showToast(`Perfil de "${cleanName}" actualizado en la portada.`);
           setShowAddProfForm(false);
           setEditingProfId(null);
         },
@@ -782,6 +837,9 @@ export function AdminDashboard() {
         addProfesional({
           nombre: profNombre,
           rol: profRol,
+          titulo: profTitulo,
+          experiencia: profExperiencia,
+          instagramUrl: profInstagram,
           especialidades: profSpecs,
           correoAcceso: profCorreo,
           passwordAcceso: profPassword,
@@ -1872,26 +1930,97 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ================= 4. EQUIPO / AYUDANTES (CAMBIAR FOTOS + EDITAR + ELIMINAR) ================= */}
+          {/* ================= 4. EQUIPO / AYUDANTES (EDITAR TARJETA INICIAL, TÍTULOS Y FOTOS) ================= */}
           {activeTab === "equipo" && store && (
             <div className="space-y-4">
               <div className="rounded-2xl bg-white border border-gray-200/80 p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-serif text-xl font-bold text-ink">
-                    Quién atiende / Ayudantes ({store.profesionales.length})
+                    Quién atiende / Equipo ({store.profesionales.length})
                   </h2>
                   <p className="text-xs text-ink-muted">
-                    Cambia tu foto o la de cualquier ayudante, crea nuevas especialistas o elimínalas.
+                    Edita la tarjeta inicial de presentación, agrega títulos o certificaciones, cambia fotos y gestiona ayudantes.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={openCreateProf}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-lumica-500 hover:bg-lumica-600 text-white text-xs font-bold px-4 py-2.5 shadow-pink"
-                >
-                  <UserPlus className="w-4 h-4" /> Agregar ayudante
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!editingTeamHeading) {
+                        setTeamEyebrowInput(store.siteContent.equipoEyebrow ?? "QUIÉN TE ATIENDE");
+                        setTeamTitleInput(
+                          store.siteContent.equipoTitulo ?? `El equipo de ${NEGOCIO_LUMICA.nombre}`
+                        );
+                      }
+                      setEditingTeamHeading((v) => !v);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-lumica-200 bg-lumica-50 hover:bg-lumica-100 text-lumica-700 text-xs font-bold px-3.5 py-2.5"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    {editingTeamHeading ? "Cerrar título" : "Editar título de sección"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openCreateProf}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-lumica-500 hover:bg-lumica-600 text-white text-xs font-bold px-4 py-2.5 shadow-pink"
+                  >
+                    <UserPlus className="w-4 h-4" /> Agregar ayudante
+                  </button>
+                </div>
               </div>
+
+              {/* Editor rápido del título de la sección Equipo en portada */}
+              {editingTeamHeading && (
+                <form
+                  onSubmit={handleSaveTeamHeading}
+                  className="rounded-2xl bg-lumica-50/60 border border-lumica-200 p-4 sm:p-5 space-y-3 text-xs"
+                >
+                  <p className="font-bold text-ink text-sm">
+                    Encabezado visible arriba de las tarjetas del equipo (Portada)
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold text-ink mb-1">
+                        Subtítulo pequeño superior (opcional)
+                      </label>
+                      <input
+                        type="text"
+                        value={teamEyebrowInput}
+                        onChange={(e) => setTeamEyebrowInput(e.target.value)}
+                        placeholder="Ej: QUIÉN TE ATIENDE"
+                        className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-lumica-400"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-ink mb-1">
+                        Título principal de la sección
+                      </label>
+                      <input
+                        type="text"
+                        value={teamTitleInput}
+                        onChange={(e) => setTeamTitleInput(e.target.value)}
+                        placeholder="Ej: El equipo de Lumica Beauty"
+                        className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-lumica-400"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingTeamHeading(false)}
+                      className="rounded-xl border border-gray-200 bg-white px-4 py-2 font-semibold text-ink-muted"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-lumica-500 hover:bg-lumica-600 text-white font-bold px-4 py-2 shadow-pink"
+                    >
+                      Guardar encabezado
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {showAddProfForm && (
                 <form
@@ -1900,7 +2029,9 @@ export function AdminDashboard() {
                 >
                   <div className="flex items-center justify-between">
                     <h3 className="font-serif text-lg font-bold text-ink">
-                      {editingProfId ? "Editar profesional / ayudante" : "Nuevo ayudante o trabajador"}
+                      {editingProfId
+                        ? "Editar tarjeta de presentación del equipo"
+                        : "Nuevo ayudante o trabajador"}
                     </h3>
                     <button
                       type="button"
@@ -1919,7 +2050,7 @@ export function AdminDashboard() {
                         required
                         value={profNombre}
                         onChange={(e) => setProfNombre(e.target.value)}
-                        placeholder="Ej: Pepper / Valentina Muñoz"
+                        placeholder="Ej: Lucía Michea / Valentina Muñoz"
                         className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400"
                       />
                     </div>
@@ -1929,36 +2060,79 @@ export function AdminDashboard() {
                         type="text"
                         value={profRol}
                         onChange={(e) => setProfRol(e.target.value)}
-                        placeholder="Ej: Ayudante / Manicurista"
+                        placeholder="Ej: Fundadora & Especialista Principal"
                         className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400"
                       />
                     </div>
                     <div>
                       <label className="block font-semibold text-ink mb-1">
-                        Correo de acceso (para entrar a su horario) *
+                        Título o certificación profesional (opcional)
                       </label>
                       <input
-                        type="email"
-                        required={!editingProfId || editingProfId !== NEGOCIO_LUMICA.especialista.id}
-                        value={profCorreo}
-                        onChange={(e) => setProfCorreo(e.target.value)}
-                        placeholder="ayudante@lumicabeauty.cl"
+                        type="text"
+                        value={profTitulo}
+                        onChange={(e) => setProfTitulo(e.target.value)}
+                        placeholder="Ej: Esteticista Integral · Certificada en Lifting Coreano"
                         className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400"
                       />
+                      <p className="mt-1 text-[11px] text-ink-subtle">
+                        Si sacas un título, diplomado o certificación, aparece destacado en tu tarjeta inicial.
+                      </p>
                     </div>
                     <div>
                       <label className="block font-semibold text-ink mb-1">
-                        Contraseña de acceso del ayudante *
+                        Experiencia (opcional)
                       </label>
                       <input
-                        type="password"
-                        required={!editingProfId || editingProfId !== NEGOCIO_LUMICA.especialista.id}
-                        value={profPassword}
-                        onChange={(e) => setProfPassword(e.target.value)}
-                        placeholder="Mínimo 6 caracteres"
+                        type="text"
+                        value={profExperiencia}
+                        onChange={(e) => setProfExperiencia(e.target.value)}
+                        placeholder="Ej: 5 años de experiencia"
                         className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400"
                       />
                     </div>
+                    <div className="sm:col-span-2">
+                      <label className="block font-semibold text-ink mb-1">
+                        Instagram o enlace de trabajos (opcional)
+                      </label>
+                      <input
+                        type="url"
+                        value={profInstagram}
+                        onChange={(e) => setProfInstagram(e.target.value)}
+                        placeholder="https://instagram.com/lumicabeauty.cl (déjalo vacío si no quieres mostrar el botón)"
+                        className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400"
+                      />
+                    </div>
+                    {(!editingProfId || editingProfId !== NEGOCIO_LUMICA.especialista.id) && (
+                      <>
+                        <div>
+                          <label className="block font-semibold text-ink mb-1">
+                            Correo de acceso (para entrar a su horario) *
+                          </label>
+                          <input
+                            type="email"
+                            required
+                            value={profCorreo}
+                            onChange={(e) => setProfCorreo(e.target.value)}
+                            placeholder="ayudante@lumicabeauty.cl"
+                            className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold text-ink mb-1">
+                            Contraseña de acceso del ayudante *
+                          </label>
+                          <input
+                            type="password"
+                            required
+                            value={profPassword}
+                            onChange={(e) => setProfPassword(e.target.value)}
+                            placeholder="Mínimo 6 caracteres"
+                            className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400"
+                          />
+                        </div>
+                      </>
+                    )}
                     <div className="sm:col-span-2">
                       <label className="block font-semibold text-ink mb-1">Foto de perfil</label>
                       <label className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-lumica-400 bg-lumica-50/50 hover:bg-lumica-50 px-3 py-2.5 font-semibold text-lumica-700 cursor-pointer">
@@ -1974,20 +2148,22 @@ export function AdminDashboard() {
                     </div>
                     <div className="sm:col-span-2">
                       <label className="block font-semibold text-ink mb-1">
-                        Descripción corta (visible en portada)
+                        Presentación / Biografía (visible en la tarjeta inicial)
                       </label>
-                      <input
-                        type="text"
+                      <textarea
+                        rows={3}
                         value={profBio}
                         onChange={(e) => setProfBio(e.target.value)}
-                        placeholder="Especialista en manicure, diseño de cejas..."
-                        className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400"
+                        placeholder="Cuenta tu experiencia, especialidad y qué hace único tu trabajo..."
+                        className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm outline-none focus:border-lumica-400 resize-y"
                       />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block font-semibold text-ink mb-1.5">Especialidades</label>
+                  <div className="space-y-2.5">
+                    <label className="block font-semibold text-ink">
+                      Especialidades / Etiquetas en la tarjeta
+                    </label>
                     <div className="flex flex-wrap gap-2">
                       {[
                         "Lifting de pestañas",
@@ -2012,6 +2188,51 @@ export function AdminDashboard() {
                           </button>
                         );
                       })}
+                      {/* Chips personalizados agregados por la admin */}
+                      {profSpecs
+                        .filter(
+                          (sp) =>
+                            ![
+                              "Lifting de pestañas",
+                              "Diseño de cejas",
+                              "Laminado de cejas",
+                              "Manicure",
+                              "Esmaltado permanente",
+                            ].includes(sp)
+                        )
+                        .map((custom) => (
+                          <button
+                            key={custom}
+                            type="button"
+                            onClick={() => toggleProfSpec(custom)}
+                            className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold border bg-lumica-500 border-lumica-500 text-white"
+                          >
+                            {custom} <X className="w-3 h-3" />
+                          </button>
+                        ))}
+                    </div>
+
+                    <div className="flex gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={profCustomSpec}
+                        onChange={(e) => setProfCustomSpec(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddCustomProfSpec();
+                          }
+                        }}
+                        placeholder="Agregar otra especialidad o etiqueta (ej: Técnica Coreana)"
+                        className="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-xs outline-none focus:border-lumica-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCustomProfSpec}
+                        className="rounded-xl border border-lumica-300 bg-lumica-50 hover:bg-lumica-100 text-lumica-700 font-bold px-3.5 py-2 text-xs shrink-0"
+                      >
+                        + Agregar
+                      </button>
                     </div>
                   </div>
 
@@ -2060,7 +2281,15 @@ export function AdminDashboard() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-bold text-base text-ink truncate">{p.nombre}</p>
-                          <p className="text-xs text-lumica-600 font-semibold">{p.rol}</p>
+                          <p className="text-xs text-lumica-600 font-semibold">
+                            {[p.rol, p.experiencia].filter(Boolean).join(" · ")}
+                          </p>
+                          {p.titulo && (
+                            <p className="mt-1 inline-flex items-center gap-1 rounded-lg bg-lumica-50 border border-lumica-200 px-2 py-0.5 text-[11px] font-bold text-lumica-700">
+                              <Award className="w-3 h-3 text-lumica-500 shrink-0" />
+                              <span className="truncate">{p.titulo}</span>
+                            </p>
+                          )}
                           {p.correoAcceso && (
                             <p className="text-[11px] font-mono text-ink-subtle truncate mt-0.5">
                               {p.correoAcceso}

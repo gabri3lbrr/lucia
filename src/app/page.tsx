@@ -127,15 +127,6 @@ export default function HomePage() {
         {/* ================= 8. EL EQUIPO DE LUMICA BEAUTY ================= */}
         <section id="equipo" className="bg-white border-t border-gray-100 py-14 sm:py-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="text-center max-w-xl mx-auto">
-              <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-lumica-500">
-                QUIÉN TE ATIENDE
-              </p>
-              <h2 className="mt-2 font-serif text-3xl sm:text-4xl font-bold text-ink">
-                El equipo de {NEGOCIO_LUMICA.nombre}
-              </h2>
-            </div>
-
             <TeamSectionClient />
           </div>
         </section>

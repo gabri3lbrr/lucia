@@ -127,6 +127,8 @@ export interface SiteContent {
   heroTitulo: string;
   heroDescripcion: string;
   heroImagenUrl?: string;
+  equipoEyebrow?: string;
+  equipoTitulo?: string;
   direccion: string;
   ciudad: string;
   horario: string;
@@ -415,6 +417,8 @@ export function createInitialSeedState(): DemoStoreState {
     heroDescripcion:
       "Estudio de belleza especializado en Lifting de pestañas, diseño y laminado de cejas. Además de manicure y esmaltado permanente. Un espacio ideal para potenciar tu belleza con resultados sofisticados y duraderos, totalmente personalizados y donde cada detalle está pensado para brindarte una experiencia delicada, profesional y a tu medida.",
     heroImagenUrl: "/images/hero-salon.jpg",
+    equipoEyebrow: "QUIÉN TE ATIENDE",
+    equipoTitulo: `El equipo de ${NEGOCIO_LUMICA.nombre}`,
     direccion: NEGOCIO_LUMICA.direccion,
     ciudad: NEGOCIO_LUMICA.ciudad,
     horario: NEGOCIO_LUMICA.horarioResumen,
@@ -723,11 +727,13 @@ export function resetDemoState(): DemoStoreState {
 export function addProfesional(input: {
   nombre: string;
   rol: string;
+  titulo?: string;
   especialidades: string[];
   correoAcceso?: string;
   passwordAcceso?: string;
   experiencia?: string;
   bio?: string;
+  instagramUrl?: string;
   fotoUrl?: string;
   activo?: boolean;
 }): DemoStoreState {
@@ -739,12 +745,14 @@ export function addProfesional(input: {
     nombre: cleanName,
     nombreCorto: firstWord,
     rol: input.rol.trim() || "Especialista / Ayudante",
-    experiencia: input.experiencia?.trim() || "Equipo Lumica Beauty",
+    titulo: input.titulo?.trim() || undefined,
+    experiencia: input.experiencia?.trim() || "",
     especialidades:
       input.especialidades.length > 0 ? input.especialidades : ["Atención en estudio"],
     bio:
       input.bio?.trim() ||
       `Especialista del equipo Lumica Beauty disponible para agendar citas online.`,
+    instagramUrl: input.instagramUrl?.trim() || undefined,
     correoAcceso: input.correoAcceso?.trim() || undefined,
     passwordAcceso: input.passwordAcceso?.trim() || "ayudante123",
     horariosPropios: HORARIOS_DEFAULT.map((h) => ({ ...h })),

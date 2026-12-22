@@ -39,12 +39,22 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
   const [servicios, setServicios] = useState<Servicio[]>(SERVICIOS_LUMICA);
   const [banco, setBanco] = useState<BancoTransferencia>(NEGOCIO_LUMICA.bancoDemo);
   const [selectedServiceId, setSelectedServiceId] = useState<string>("");
+  const [isClientSession, setIsClientSession] = useState(false);
+
+  const backHref = isClientSession ? "/mi-cuenta" : "/";
+  const backLabel = isClientSession ? "Volver a Mi Cuenta" : `Volver a ${NEGOCIO_LUMICA.nombre}`;
 
   useEffect(() => {
-    if (!embedded && typeof window !== "undefined") {
+    if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      const srv = params.get("servicio");
-      if (srv) setSelectedServiceId(srv);
+      const fromClient =
+        params.get("from") === "mi-cuenta" ||
+        window.sessionStorage.getItem("lumica_client_active") === "1";
+      setIsClientSession(fromClient);
+      if (!embedded) {
+        const srv = params.get("servicio");
+        if (srv) setSelectedServiceId(srv);
+      }
     }
   }, [embedded]);
 
@@ -124,6 +134,7 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
     if (gc.servicio_id) params.set("servicio", gc.servicio_id);
     params.set("promo", gc.codigo);
     params.set("giftcard", "1");
+    if (isClientSession) params.set("from", "mi-cuenta");
     setTimeout(() => {
       router.push(`/reservar?${params.toString()}`);
     }, 650);
@@ -226,7 +237,7 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
     return (
       <div className="min-h-screen bg-lumica-hero pb-20">
         <header className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 pb-4 flex items-center justify-between gap-3">
-          <BackButton href="/" label="Volver al inicio" />
+          <BackButton href={backHref} label={isClientSession ? "Volver a Mi Cuenta" : "Volver al inicio"} />
           <span className="inline-flex items-center gap-1.5 font-semibold text-xs sm:text-sm text-lumica-600">
             <Gift className="w-4 h-4" /> Regalito listo
           </span>
@@ -336,7 +347,7 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
 
             <div className="mt-5 pt-5 border-t border-gray-100 flex flex-wrap items-center justify-center gap-3 text-xs">
               <Link
-                href={`/reservar?promo=${createdGiftcard.codigo}`}
+                href={`/reservar?promo=${createdGiftcard.codigo}&giftcard=1${isClientSession ? "&from=mi-cuenta" : ""}`}
                 className="rounded-xl bg-lumica-50 hover:bg-lumica-100 text-lumica-700 font-bold px-4 py-2.5 transition-colors"
               >
                 Probar código en /reservar →
@@ -349,10 +360,10 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
                 Armar otro regalito
               </button>
               <Link
-                href="/"
+                href={backHref}
                 className="rounded-xl border border-gray-200 hover:bg-gray-50 text-ink-muted font-semibold px-4 py-2.5 transition-colors"
               >
-                Volver al inicio
+                {isClientSession ? "Volver a Mi Cuenta" : "Volver al inicio"}
               </Link>
             </div>
           </div>
@@ -366,13 +377,13 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
       {/* Top Bar con botón de regreso visible + botón Cancelar regalito */}
       {!embedded && (
         <header className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-4 flex flex-wrap items-center justify-between gap-3">
-          <BackButton href="/" label={`Volver a ${NEGOCIO_LUMICA.nombre}`} />
+          <BackButton href={backHref} label={backLabel} />
           <Link
-            href="/"
+            href={backHref}
             className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-bold px-4 py-2 transition-colors shrink-0"
           >
             <X className="w-3.5 h-3.5" />
-            Cancelar regalito
+            {isClientSession ? "Volver a Mi Cuenta" : "Cancelar regalito"}
           </Link>
         </header>
       )}
@@ -781,11 +792,13 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
                   : "Completar Giftcard y recibir mi regalito"}
               </button>
               <Link
-                href="/"
+                href={backHref}
                 className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-ink-muted font-semibold text-xs sm:text-sm py-3 transition-colors"
               >
                 <X className="w-4 h-4" />
-                Cancelar regalito y volver al inicio
+                {isClientSession
+                  ? "Cancelar regalito y volver a Mi Cuenta"
+                  : "Cancelar regalito y volver al inicio"}
               </Link>
               <p className="text-center text-xs text-ink-subtle">
                 {paymentMethod === "online_tarjeta"
