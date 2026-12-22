@@ -92,7 +92,7 @@ export function TeamSectionClient() {
                 <img
                   src={prof.fotoUrl}
                   alt={prof.nombre}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-top"
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center p-6 text-center">
@@ -190,7 +190,7 @@ export function TeamSectionClient() {
                     <img
                       src={prof.fotoUrl}
                       alt={prof.nombre}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-top"
                     />
                   ) : (
                     <div className="flex flex-col items-center justify-center p-6 text-center">

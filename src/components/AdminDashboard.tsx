@@ -2273,7 +2273,7 @@ export function AdminDashboard() {
                             <img
                               src={p.fotoUrl}
                               alt={p.nombre}
-                              className="w-full h-full object-cover"
+                              className="w-full h-full object-cover object-top"
                             />
                           ) : (
                             p.nombre.slice(0, 1).toUpperCase()

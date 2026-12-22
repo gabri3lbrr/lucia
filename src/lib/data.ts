@@ -203,7 +203,7 @@ export const NEGOCIO_LUMICA: Negocio = {
     experiencia: "5 años de experiencia",
     especialidades: ["Lifting de pestañas", "Laminado de cejas", "Manicure"],
     bio: "Especialista en lifting de pestañas, diseño y laminado de cejas, realiza también servicios de manicure y esmaltado permanente.",
-    fotoUrl: "/images/lucia-studio.jpg",
+    fotoUrl: "/images/lucia-perfil.jpg",
   },
   bancoDemo: {
     banco: "Banco Santander",

@@ -670,7 +670,12 @@ export function loadDemoState(): DemoStoreState {
           : seed.servicios,
       profesionales:
         parsed.profesionales && parsed.profesionales.length > 0
-          ? parsed.profesionales
+          ? parsed.profesionales.map((p) =>
+              p.id === NEGOCIO_LUMICA.especialista.id &&
+              (!p.fotoUrl || p.fotoUrl === "/images/lucia-studio.jpg")
+                ? { ...p, fotoUrl: NEGOCIO_LUMICA.especialista.fotoUrl }
+                : p
+            )
           : seed.profesionales,
       cuponesAdmin: parsed.cuponesAdmin
         ? migrateCupones(parsed.cuponesAdmin)
