@@ -251,3 +251,109 @@
 .animate-kawaii-mini-bloom {
   animation: kawaii-mini-bloom 0.55s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
 }
+
+/* ================= Pink Liquid Water-Ripple Giftcard + 3D Flip ================= */
+.bg-giftcard-water {
+  background:
+    radial-gradient(120% 90% at 15% 12%, rgba(255, 228, 240, 0.52) 0%, rgba(255, 228, 240, 0) 48%),
+    radial-gradient(95% 85% at 88% 85%, rgba(190, 24, 93, 0.42) 0%, rgba(190, 24, 93, 0) 58%),
+    radial-gradient(75% 65% at 72% 18%, rgba(251, 207, 232, 0.48) 0%, rgba(251, 207, 232, 0) 55%),
+    linear-gradient(135deg, #F9A8D4 0%, #F472B6 36%, #EC4899 68%, #DB2777 100%);
+}
+
+@keyframes water-wave-slow {
+  0%, 100% {
+    transform: translateX(0px) translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateX(-18px) translateY(4px) scaleY(1.06);
+  }
+}
+
+@keyframes water-wave-reverse {
+  0%, 100% {
+    transform: translateX(0px) translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateX(16px) translateY(-4px) scaleY(1.08);
+  }
+}
+
+@keyframes water-sheen-glide {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.45;
+  }
+  65% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes typewriter-caret {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes gift-reveal-fade {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-water-wave {
+  animation: water-wave-slow 6.5s ease-in-out infinite;
+}
+
+.animate-water-wave-rev {
+  animation: water-wave-reverse 8s ease-in-out infinite;
+}
+
+.animate-water-sheen {
+  animation: water-sheen-glide 5.2s ease-in-out infinite;
+}
+
+.animate-caret {
+  animation: typewriter-caret 0.72s steps(1) infinite;
+}
+
+.animate-gift-fade {
+  animation: gift-reveal-fade 0.45s ease-out forwards;
+}
+
+.gift-3d-scene {
+  perspective: 1400px;
+}
+
+.gift-3d-card {
+  transform-style: preserve-3d;
+  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gift-3d-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.gift-3d-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.gift-3d-back {
+  transform: rotateY(180deg);
+}

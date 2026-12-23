@@ -9,25 +9,21 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
-  FileDown,
   Gift,
   Landmark,
   Mail,
-  MessageCircle,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
 import { BackButton } from "./BackButton";
 import { ChileanPhoneInput } from "./ChileanPhoneInput";
-import { RealisticRibbonBow } from "./RealisticRibbonBow";
+import { GiftcardWaterReveal, WaterRippleOverlay } from "./GiftcardWaterReveal";
 import { GiftcardSolicitud, NEGOCIO_LUMICA, SERVICIOS_LUMICA, Servicio, formatCLP } from "@/lib/data";
 import {
   BancoTransferencia,
   addGiftcardSolicitud,
   loadDemoState,
 } from "@/lib/demo-store";
-import { openPrintableGiftcardPdf } from "@/lib/giftcard-pdf";
 
 interface GiftcardBuilderProps {
   embedded?: boolean;
@@ -224,151 +220,15 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
     handleCopy("all_bank", fullText);
   }
 
-  // ================= CELEBRACIÓN AL COMPLETAR LA GIFTCARD =================
+  // ================= CELEBRACIÓN 3D CON EFECTO AGÜITA Y ESCRITURA =================
   if (createdGiftcard) {
-    const waShareText =
-      `¡Hola ${createdGiftcard.para_nombre}! Te tengo un regalito especial de Lumica Beauty:\n\n` +
-      `Giftcard: ${createdGiftcard.servicio_nombre} (${formatCLP(createdGiftcard.monto)})\n` +
-      `De parte de: ${createdGiftcard.de_nombre}\n` +
-      (createdGiftcard.mensaje ? `Mensaje: "${createdGiftcard.mensaje}"\n` : "") +
-      `Código para canjear: ${createdGiftcard.codigo}\n\n` +
-      `Puedes agendar tu hora en Lumica Beauty Ovalle cuando quieras.`;
-
     return (
-      <div className="min-h-screen bg-lumica-hero pb-20">
-        <header className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 pb-4 flex items-center justify-between gap-3">
-          <BackButton href={backHref} label={isClientSession ? "Volver a Mi Cuenta" : "Volver al inicio"} />
-          <span className="inline-flex items-center gap-1.5 font-semibold text-xs sm:text-sm text-lumica-600">
-            <Gift className="w-4 h-4" /> Regalito listo
-          </span>
-        </header>
-
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-4">
-          <div className="animate-gift-celebrate relative rounded-[32px] bg-white border-2 border-lumica-200 shadow-2xl shadow-lumica-500/15 p-6 sm:p-10 text-center overflow-hidden">
-            {/* Destellos celebratorios */}
-            <Sparkles className="pointer-events-none absolute top-6 left-8 w-6 h-6 text-lumica-400 animate-gift-sparkle" />
-            <Sparkles className="pointer-events-none absolute top-8 right-10 w-6 h-6 text-amber-400 animate-gift-sparkle" />
-
-            {/* Cajita de regalo envuelta con el moño realista */}
-            <div className="relative mx-auto w-28 h-28 rounded-3xl bg-giftcard-gradient shadow-xl shadow-lumica-500/30 flex items-center justify-center mb-5 animate-gift-float overflow-visible">
-              {/* Listón horizontal */}
-              <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-5 bg-gradient-to-b from-[#FCE7F3] via-white to-[#F9A8D4] shadow-xs" />
-              {/* Listón vertical */}
-              <div className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-5 bg-gradient-to-r from-[#FCE7F3] via-white to-[#F9A8D4] shadow-xs" />
-              {/* Moño realista centrado */}
-              <div className="pointer-events-none relative z-10 -mt-1">
-                <RealisticRibbonBow className="w-24 h-20" />
-              </div>
-            </div>
-
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold px-3.5 py-1">
-              <CheckCircle2 className="w-4 h-4" />
-              {createdGiftcard.estado === "aprobada"
-                ? "Pago aprobado y Giftcard emitida"
-                : "Solicitud enviada correctamente"}
-            </span>
-
-            <h1 className="mt-4 font-serif text-3xl sm:text-4xl font-bold text-ink">
-              ¡Listo! Acá está tu regalito
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted max-w-lg mx-auto">
-              Tu Giftcard para <strong className="text-ink">{createdGiftcard.para_nombre}</strong>{" "}
-              ya quedó generada y lista para entregar.
-            </p>
-
-            {/* Tarjeta Giftcard final emitida */}
-            <div className="mt-7 max-w-md mx-auto text-left relative overflow-hidden rounded-3xl bg-giftcard-gradient p-6 text-white shadow-2xl shadow-lumica-500/30">
-              <div className="pointer-events-none absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/15" />
-              <div className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 rounded-full bg-white/10" />
-
-              <div className="relative flex items-center justify-between gap-2">
-                <span className="font-bold text-sm">{NEGOCIO_LUMICA.nombre}</span>
-                <span className="text-[10px] font-semibold tracking-[0.22em] uppercase text-white/85">
-                  GIFTCARD
-                </span>
-              </div>
-
-              <div className="relative mt-4">
-                <p className="text-xl font-extrabold leading-tight">
-                  {createdGiftcard.servicio_nombre}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-white/90">
-                  Valor: {formatCLP(createdGiftcard.monto)}
-                </p>
-                <div className="mt-3 space-y-0.5 text-xs text-white/95">
-                  <p>
-                    <span className="text-white/75">Para: </span>
-                    <strong>{createdGiftcard.para_nombre}</strong>
-                  </p>
-                  <p>
-                    <span className="text-white/75">De: </span>
-                    <strong>{createdGiftcard.de_nombre}</strong>
-                  </p>
-                  {createdGiftcard.mensaje && (
-                    <p className="pt-1 italic text-white/90">“{createdGiftcard.mensaje}”</p>
-                  )}
-                </div>
-              </div>
-
-              <div className="relative mt-5 rounded-2xl border border-dashed border-white/60 bg-white/15 py-3 px-4 text-center">
-                <p className="text-[10px] font-semibold tracking-[0.22em] uppercase text-white/80">
-                  CÓDIGO DE REGALO
-                </p>
-                <p className="mt-0.5 font-mono text-lg font-bold tracking-[0.18em]">
-                  {createdGiftcard.codigo}
-                </p>
-              </div>
-            </div>
-
-            <p className="mt-4 text-xs text-emerald-700 flex items-center justify-center gap-1.5">
-              <Mail className="w-3.5 h-3.5" /> Respaldo enviado a{" "}
-              <strong>{createdGiftcard.comprador_correo}</strong>
-              {createdGiftcard.para_correo ? ` y ${createdGiftcard.para_correo}` : ""} (Demo)
-            </p>
-
-            {/* Acciones principales del regalito */}
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => openPrintableGiftcardPdf(createdGiftcard)}
-                className="inline-flex items-center gap-2 rounded-xl bg-lumica-500 hover:bg-lumica-600 text-white text-xs sm:text-sm font-bold px-5 py-3 shadow-pink transition-all"
-              >
-                <FileDown className="w-4 h-4" /> Descargar / Imprimir PDF
-              </button>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(waShareText)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold px-5 py-3 shadow-md transition-all"
-              >
-                <MessageCircle className="w-4 h-4" /> Enviar por WhatsApp
-              </a>
-            </div>
-
-            <div className="mt-5 pt-5 border-t border-gray-100 flex flex-wrap items-center justify-center gap-3 text-xs">
-              <Link
-                href={`/reservar?promo=${createdGiftcard.codigo}&giftcard=1${isClientSession ? "&from=mi-cuenta" : ""}`}
-                className="rounded-xl bg-lumica-50 hover:bg-lumica-100 text-lumica-700 font-bold px-4 py-2.5 transition-colors"
-              >
-                Probar código en /reservar →
-              </Link>
-              <button
-                type="button"
-                onClick={handleResetNewGift}
-                className="rounded-xl border border-gray-200 hover:border-lumica-300 text-ink font-semibold px-4 py-2.5 transition-colors"
-              >
-                Armar otro regalito
-              </button>
-              <Link
-                href={backHref}
-                className="rounded-xl border border-gray-200 hover:bg-gray-50 text-ink-muted font-semibold px-4 py-2.5 transition-colors"
-              >
-                {isClientSession ? "Volver a Mi Cuenta" : "Volver al inicio"}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+      <GiftcardWaterReveal
+        giftcard={createdGiftcard}
+        isClientSession={isClientSession}
+        backHref={backHref}
+        onResetNewGift={handleResetNewGift}
+      />
     );
   }
 
@@ -808,67 +668,46 @@ export function GiftcardBuilder({ embedded = false, onCloseGift }: GiftcardBuild
             </div>
           </form>
 
-          {/* RIGHT COLUMN: Sticky Live Pink Gradient Giftcard Preview (Screenshots 4-6) */}
+          {/* RIGHT COLUMN: Sticky Live Pink Water-Effect Giftcard Preview (sin puntos y sin valor) */}
           <aside className="lg:col-span-5 lg:sticky lg:top-8">
-            <div className="relative overflow-hidden rounded-3xl bg-giftcard-gradient p-6 sm:p-7 text-white shadow-2xl shadow-lumica-500/30">
-              {/* Decorative translucent circles matching screenshot 4 */}
-              <div
-                className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/15"
-                aria-hidden="true"
-              />
-              <div
-                className="pointer-events-none absolute -bottom-16 -left-10 w-44 h-44 rounded-full bg-white/10"
-                aria-hidden="true"
-              />
+            <div className="relative overflow-hidden rounded-[28px] bg-giftcard-water border border-white/30 p-6 sm:p-7 text-white shadow-2xl shadow-lumica-500/35">
+              <WaterRippleOverlay />
 
-              <div className="relative flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-white flex flex-col items-center justify-center leading-none shadow-sm">
-                    <span className="font-serif text-[8px] font-bold text-lumica-600 tracking-wider">
-                      LUMICA
-                    </span>
-                    <span className="text-[7px] text-lumica-500">Beauty</span>
-                  </div>
-                  <span className="font-bold text-sm sm:text-base">
-                    {NEGOCIO_LUMICA.nombreConEmoji}
-                  </span>
-                </div>
-                <span className="text-[10px] font-semibold tracking-[0.22em] uppercase text-white/85">
+              <div className="relative z-10 flex items-center justify-between gap-3">
+                <span className="font-serif font-extrabold text-base sm:text-lg tracking-wide">
+                  {NEGOCIO_LUMICA.nombre}
+                </span>
+                <span className="text-[10px] font-bold tracking-[0.22em] uppercase bg-white/20 backdrop-blur-xs border border-white/30 rounded-full px-3 py-0.5 text-white">
                   GIFTCARD
                 </span>
               </div>
 
-              <div className="relative mt-6">
-                <p className="text-xl sm:text-2xl font-extrabold leading-tight">
+              <div className="relative z-10 mt-6">
+                <p className="font-serif text-xl sm:text-2xl font-extrabold leading-tight drop-shadow-xs">
                   {selectedService ? selectedService.nombre : "Elige qué regalar"}
                 </p>
-                {selectedService && (
-                  <p className="mt-1 text-sm font-semibold text-white/90">
-                    Valor: {formatCLP(selectedService.precio)}
-                  </p>
-                )}
 
-                <div className="mt-4 space-y-1 text-xs sm:text-sm text-white/90">
+                <div className="mt-4 space-y-1 text-xs sm:text-sm text-white/95">
                   <p>
-                    <span className="text-white/75">Para </span>
+                    <span className="text-white/75">Para: </span>
                     <span className="font-semibold">{paraNombre.trim() || "..."}</span>
                   </p>
                   <p>
-                    <span className="text-white/75">De </span>
+                    <span className="text-white/75">De: </span>
                     <span className="font-semibold">
                       {deNombre.trim() || compradorNombre.trim() || "..."}
                     </span>
                   </p>
                   {mensaje.trim() && (
-                    <p className="pt-1 text-xs italic text-white/90 line-clamp-2">
+                    <p className="pt-1 text-xs italic text-white/95 line-clamp-2">
                       “{mensaje.trim()}”
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="relative mt-6 rounded-2xl border border-dashed border-white/55 bg-white/15 backdrop-blur-xs py-3.5 px-4 text-center">
-                <p className="text-[10px] font-semibold tracking-[0.22em] uppercase text-white/80">
+              <div className="relative z-10 mt-6 rounded-2xl border border-dashed border-white/60 bg-white/18 backdrop-blur-xs py-3.5 px-4 text-center">
+                <p className="text-[10px] font-semibold tracking-[0.22em] uppercase text-white/85">
                   CÓDIGO
                 </p>
                 <p className="mt-1 font-mono text-base sm:text-lg font-bold tracking-[0.18em]">
