@@ -358,10 +358,10 @@ export function HelperDashboard({
 
         {/* ================= TAB 2: MI HORARIO Y BLOQUEOS PROPIOS ================= */}
         {tab === "horario" && (
-          <div className="space-y-5">
-            {/* Días y horas que trabaja */}
-            <section className="rounded-2xl bg-white border border-gray-200/80 p-5 shadow-xs space-y-3">
-              <h2 className="font-sans text-lg font-bold text-ink">Mis días y horarios laborales</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+            {/* Días y horas que trabaja (segundo en móvil, primero en desktop) */}
+            <section className="order-2 md:order-1 rounded-2xl bg-white border border-gray-200/80 p-5 shadow-xs space-y-3">
+              <h2 className="font-sans text-lg font-bold text-ink">Atención semanal</h2>
               <div className="space-y-2">
                 {myHorarios.map((h) => (
                   <div
@@ -405,10 +405,10 @@ export function HelperDashboard({
               </div>
             </section>
 
-            {/* Bloquear día completo o rango propio */}
-            <section className="rounded-2xl bg-white border border-gray-200/80 p-5 shadow-xs space-y-4">
+            {/* Bloquear día completo o rango propio (primero en móvil) */}
+            <section className="order-1 md:order-2 rounded-2xl bg-white border border-lumica-200/90 p-5 shadow-xs space-y-4">
               <h2 className="font-sans text-lg font-bold text-ink">
-                Bloquear un día o rango horario
+                Bloqueo de horario
               </h2>
               <div className="grid grid-cols-2 gap-2">
                 <button

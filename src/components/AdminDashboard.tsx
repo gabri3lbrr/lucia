@@ -1020,7 +1020,7 @@ export function AdminDashboard() {
     { id: "agenda", label: "Agenda & Citas", badge: proximasPorAtenderCount, icon: CalendarDays },
     {
       id: "horarios",
-      label: "Horarios & Bloqueos",
+      label: "Horarios y bloqueos",
       badge: store?.bloqueos.length ? `${store.bloqueos.length}` : undefined,
       icon: Clock,
     },
@@ -3021,10 +3021,7 @@ export function AdminDashboard() {
           {activeTab === "horarios" && store && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
               <section className="order-2 md:order-1 rounded-2xl bg-white border border-gray-200/80 p-5 shadow-xs">
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
-                  HORA CHILE (AMERICA/SANTIAGO)
-                </p>
-                <h2 className="mt-1 font-serif text-lg font-bold text-ink">
+                <h2 className="font-sans text-lg font-bold text-ink">
                   Atención semanal
                 </h2>
                 <p className="text-xs text-ink-muted mt-0.5">
@@ -3055,10 +3052,7 @@ export function AdminDashboard() {
 
               <section className="order-1 md:order-2 rounded-2xl bg-white border border-lumica-200/90 p-5 shadow-xs space-y-4">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
-                    BLOQUEOS · DD/MM/AAAA
-                  </p>
-                  <h2 className="mt-1 font-serif text-lg font-bold text-ink">
+                  <h2 className="font-sans text-lg font-bold text-ink">
                     Bloqueo de horario
                   </h2>
                 </div>

@@ -371,16 +371,9 @@ export function AdminClientsManager({
       <div className="rounded-2xl bg-white border border-gray-200/80 p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
-              <HeartHandshake className="w-3.5 h-3.5" /> CLIENTAS, SALDOS & CORRECCIONES
-            </p>
-            <h2 className="mt-1 font-serif text-xl sm:text-2xl font-bold text-ink">
+            <h2 className="font-sans text-xl sm:text-2xl font-bold text-ink">
               Clientas registradas ({store.clientes.length})
             </h2>
-            <p className="text-xs text-ink-muted">
-              Revisa y edita los puntos, cupones y Giftcards de cada usuaria (ideal si hubo algún
-              error) o envíale un regalo directo a su cuenta.
-            </p>
           </div>
           <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
@@ -1061,16 +1054,9 @@ export function AdminClientsManager({
       <div className="rounded-2xl bg-white border border-lumica-200/80 p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-lumica-500">
-              <Cake className="w-3.5 h-3.5" /> REGALO AUTOMÁTICO DE CUMPLEAÑOS
-            </p>
-            <h3 className="mt-1 font-serif text-xl font-bold text-ink">
+            <h3 className="font-sans text-xl font-bold text-ink">
               Cupón automático antes del cumpleaños
             </h3>
-            <p className="text-xs text-ink-muted">
-              Se activa automáticamente <strong>{bc.diasAntes} días antes</strong> del cumpleaños y
-              dura <strong>{bc.diasVigencia ?? 15} días</strong> (uso único).
-            </p>
           </div>
           <label className="inline-flex items-center gap-2 rounded-full bg-lumica-50 border border-lumica-200 px-3.5 py-1.5 text-xs font-bold text-lumica-700 cursor-pointer">
             <input
